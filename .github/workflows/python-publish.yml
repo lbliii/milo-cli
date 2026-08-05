@@ -1,3 +1,21 @@
+# Upload to PyPI when a GitHub release is published.
+#
+# Authentication: PyPI Trusted Publishing (OIDC). No API token in this repo.
+#
+# Free-threaded rule (shared across chirp / kida / furatena / pounce / milo-cli):
+#   - Set PYTHON_GIL=0 only on jobs that run this repo's 3.14t code
+#     (release-build).
+#   - Never set PYTHON_GIL at workflow scope, and never on pypi-publish —
+#     pypa/gh-action-pypi-publish uses a non-free-threaded interpreter and
+#     aborts if PYTHON_GIL=0 is inherited.
+#
+# Trusted Publishing registration:
+#   PyPI project name: milo-cli
+#   Owner:             lbliii
+#   Repository:        milo-cli
+#   Workflow name:     python-publish.yml
+#   Environment name:  pypi
+
 name: Upload Python Package
 
 on:
@@ -10,7 +28,8 @@ permissions:
 jobs:
   release-build:
     runs-on: ubuntu-latest
-
+    env:
+      PYTHON_GIL: "0"
     steps:
       - uses: actions/checkout@v4
 
