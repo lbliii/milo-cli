@@ -3,7 +3,7 @@
 PYTHON_VERSION ?= 3.14t
 VENV_DIR ?= .venv
 
-.PHONY: all help setup install test test-cov showcase-test chirp-canary lint format format-check ty bench docs-test check-templates check-dependency-imports check-internal-imports preflight graphify-baseline ci clean build release-status gh-release changelog changelog-draft
+.PHONY: all help setup install test test-cov showcase-test chirp-canary furatena-canary lint format format-check ty bench docs-test check-templates check-dependency-imports check-internal-imports preflight graphify-baseline ci clean build release-status gh-release changelog changelog-draft
 
 all: help
 
@@ -18,6 +18,7 @@ help:
 	@echo "  make test-cov  - pytest + coverage (fail under 80%)"
 	@echo "  make showcase-test - Waypoint tests + Milo verifier"
 	@echo "  make chirp-canary - exact released Milo/Chirp downstream contract"
+	@echo "  make furatena-canary - advisory Furatena 57910c0 tests on Kida 0.12.0"
 	@echo "  make bench     - pytest-benchmark (benchmarks/)"
 	@echo "  make lint      - ruff check"
 	@echo "  make format    - ruff format"
@@ -62,6 +63,9 @@ chirp-canary:
 	PYTHON_GIL=0 uv run --no-project --isolated --python 3.14t \
 		--with milo-cli==0.4.1 --with bengal-chirp==0.10.0 \
 		python scripts/check_chirp_canary.py --require-free-threaded
+
+furatena-canary:
+	uv run --no-project --python 3.14 python scripts/check_furatena_canary.py
 
 lint:
 	uv run ruff check src/ tests/ benchmarks/ showcase/waypoint/
