@@ -34,6 +34,7 @@ Start with the narrowest test that proves the behavior, then run the
 release-class gates before opening a pull request:
 
 ```bash
+make preflight
 make lint
 make ty
 make test-cov
