@@ -17,6 +17,16 @@
       "count": 1
     },
     {
+      "path": "src/milo/_child.py",
+      "symbol": "milo._jsonrpc._client_progress_token",
+      "count": 1
+    },
+    {
+      "path": "src/milo/_child.py",
+      "symbol": "milo._jsonrpc._write_notification",
+      "count": 1
+    },
+    {
       "path": "src/milo/_cli_help.py",
       "symbol": "milo._command_defs.CommandDef",
       "count": 1
@@ -368,6 +378,11 @@
     },
     {
       "path": "src/milo/gateway.py",
+      "symbol": "milo._jsonrpc._client_progress_token",
+      "count": 1
+    },
+    {
+      "path": "src/milo/gateway.py",
       "symbol": "milo._jsonrpc._parse_request",
       "count": 1
     },
@@ -489,6 +504,11 @@
     {
       "path": "src/milo/mcp.py",
       "symbol": "milo._jsonrpc.SUPPORTED_MCP_VERSIONS",
+      "count": 1
+    },
+    {
+      "path": "src/milo/mcp.py",
+      "symbol": "milo._jsonrpc._client_progress_token",
       "count": 1
     },
     {
