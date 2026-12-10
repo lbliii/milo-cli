@@ -9,13 +9,9 @@ import threading
 import time
 from typing import Any
 
-from milo._jsonrpc import (
-    MCP_PROTOCOL_VERSION_META_KEY,
-    MCP_VERSION,
-    UNSUPPORTED_PROTOCOL_VERSION,
-    _client_progress_token,
-    _write_notification,
-)
+from milo.jsonrpc import MCP_PROTOCOL_VERSION_META_KEY, MCP_VERSION, UNSUPPORTED_PROTOCOL_VERSION
+from milo.jsonrpc import client_progress_token as _client_progress_token
+from milo.jsonrpc import write_notification as _write_notification
 
 
 def _gateway_client_capabilities() -> dict[str, Any]:

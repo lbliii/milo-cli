@@ -2,31 +2,6 @@
   "schema": 1,
   "findings": [
     {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc.MCP_PROTOCOL_VERSION_META_KEY",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc.MCP_VERSION",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc.UNSUPPORTED_PROTOCOL_VERSION",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc._client_progress_token",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc._write_notification",
-      "count": 1
-    },
-    {
       "path": "src/milo/_cli_help.py",
       "symbol": "milo._command_defs.CommandDef",
       "count": 1
@@ -37,21 +12,6 @@
       "count": 1
     },
     {
-      "path": "src/milo/_mcp_router.py",
-      "symbol": "milo._jsonrpc.MCP_PROTOCOL_VERSION_META_KEY",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_mcp_router.py",
-      "symbol": "milo._jsonrpc.SUPPORTED_MCP_VERSIONS",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_mcp_router.py",
-      "symbol": "milo._jsonrpc.UNSUPPORTED_PROTOCOL_VERSION",
-      "count": 1
-    },
-    {
       "path": "src/milo/_protocols.py",
       "symbol": "milo._types.Action",
       "count": 1
@@ -59,21 +19,6 @@
     {
       "path": "src/milo/_protocols.py",
       "symbol": "milo._types.ReducerResult",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_scaffold/default/tests/test_app.py",
-      "symbol": "milo.mcp._CLIHandler",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_scaffold/default/tests/test_app.py",
-      "symbol": "milo.mcp._call_tool",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_scaffold/default/tests/test_app.py",
-      "symbol": "milo.mcp._list_tools",
       "count": 1
     },
     {
@@ -367,66 +312,6 @@
       "count": 1
     },
     {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._jsonrpc.MCP_VERSION",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._jsonrpc.SUPPORTED_MCP_VERSIONS",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._jsonrpc._client_progress_token",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._jsonrpc._parse_request",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._jsonrpc._stderr",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._jsonrpc._write_error",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._jsonrpc._write_result",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._mcp_router.MethodNotFoundError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._mcp_router.UnsupportedProtocolVersionError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._mcp_router.dispatch",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo.mcp._classify_exception",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo.mcp._client_supports_ui",
-      "count": 2
-    },
-    {
       "path": "src/milo/groups.py",
       "symbol": "milo._command_defs.CommandSurface",
       "count": 1
@@ -495,71 +380,6 @@
       "path": "src/milo/mcp.py",
       "symbol": "milo._errors.MiloError",
       "count": 3
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._jsonrpc.MCP_VERSION",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._jsonrpc.SUPPORTED_MCP_VERSIONS",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._jsonrpc._client_progress_token",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._jsonrpc._parse_request",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._jsonrpc._stderr",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._jsonrpc._write_error",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._jsonrpc._write_notification",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._jsonrpc._write_result",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._mcp_router.MethodNotFoundError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._mcp_router.UnsupportedProtocolVersionError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._mcp_router.dispatch",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo.mcp_apps._resource_meta_to_protocol",
-      "count": 2
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo.mcp_apps._tool_meta_to_protocol",
-      "count": 1
     },
     {
       "path": "src/milo/output.py",
@@ -877,21 +697,6 @@
       "count": 1
     },
     {
-      "path": "src/milo/testing/_mcp.py",
-      "symbol": "milo._mcp_router.dispatch",
-      "count": 1
-    },
-    {
-      "path": "src/milo/testing/_mcp.py",
-      "symbol": "milo.mcp._CLIHandler",
-      "count": 1
-    },
-    {
-      "path": "src/milo/testing/_mcp.py",
-      "symbol": "milo.mcp._call_tool",
-      "count": 1
-    },
-    {
       "path": "src/milo/testing/_record.py",
       "symbol": "milo._types.Action",
       "count": 1
@@ -915,31 +720,6 @@
       "path": "src/milo/verify.py",
       "symbol": "milo._errors.format_error",
       "count": 3
-    },
-    {
-      "path": "src/milo/verify.py",
-      "symbol": "milo._jsonrpc.MCP_VERSION",
-      "count": 1
-    },
-    {
-      "path": "src/milo/verify.py",
-      "symbol": "milo.gateway._GatewayHandler",
-      "count": 1
-    },
-    {
-      "path": "src/milo/verify.py",
-      "symbol": "milo.gateway._discover_all",
-      "count": 1
-    },
-    {
-      "path": "src/milo/verify.py",
-      "symbol": "milo.mcp._CLIHandler",
-      "count": 3
-    },
-    {
-      "path": "src/milo/verify.py",
-      "symbol": "milo.mcp._list_tools",
-      "count": 1
     },
     {
       "path": "src/milo/version_check.py",
