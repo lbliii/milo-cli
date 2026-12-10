@@ -239,7 +239,7 @@ uv run milo verify my_cli/app.py
 ## Next
 
 - Rich schema constraints: `Annotated[str, MinLen(1), MaxLen(100)]`. See `AGENTS.md`.
-- Streaming progress: yield `Progress(step, total, status)` from a generator command.
+- Streaming progress: yield `Progress(step, total, status)` from a generator command. MCP emits `notifications/progress` only when the client sent a string or integer `params._meta.progressToken`, and the notification echoes that token (`0` included). No token means no progress notification.
 - Tool annotations: `@cli.command("deploy", annotations={"destructiveHint": True})`.
 - Optional embedded UI: pair `@cli.ui_resource("ui://...")` with
   `ui=MCPAppToolMeta("ui://...")`; keep the command's text/structured fallback.

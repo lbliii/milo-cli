@@ -12,7 +12,14 @@ from typing import TYPE_CHECKING, Any
 from milo import __version__ as _server_version
 from milo._jsonrpc import MCP_VERSION as _MCP_VERSION
 from milo._jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
-from milo._jsonrpc import _parse_request, _stderr, _write_error, _write_notification, _write_result
+from milo._jsonrpc import (
+    _client_progress_token,
+    _parse_request,
+    _stderr,
+    _write_error,
+    _write_notification,
+    _write_result,
+)
 from milo._mcp_router import MethodNotFoundError, UnsupportedProtocolVersionError, dispatch
 from milo.observability import RequestLogger, log_request, new_correlation_id
 
@@ -496,22 +503,6 @@ def _output_schema(cmd: CommandDef | LazyCommandDef) -> dict[str, Any] | None:
         return None
 
     return return_to_schema(cmd.handler)
-
-
-def _client_progress_token(params: dict[str, Any]) -> str | int | None:
-    """Return the client's MCP progress token, if this call asked for progress.
-
-    The token lives at ``params._meta.progressToken`` and is a string or
-    number. A missing or non-conforming token means the server must not
-    emit ``notifications/progress``.
-    """
-    meta = params.get("_meta")
-    if not isinstance(meta, dict):
-        return None
-    token = meta.get("progressToken")
-    if isinstance(token, bool) or not isinstance(token, (str, int)):
-        return None
-    return token
 
 
 def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:

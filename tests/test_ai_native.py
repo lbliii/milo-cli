@@ -1406,7 +1406,7 @@ class TestMCPStreaming:
             "call-9",
         ]
 
-    def test_streaming_progress_ignores_non_token_values(self):
+    def test_streaming_progress_echoes_integer_zero_token(self):
         from milo.streaming import Progress
 
         cli = CLI(name="test")
@@ -1420,8 +1420,40 @@ class TestMCPStreaming:
         with patch("sys.stdout", captured):
             result = _call_tool(
                 cli,
-                {"name": "deploy", "arguments": {}, "_meta": {"progressToken": True}},
+                {"name": "deploy", "arguments": {}, "_meta": {"progressToken": 0}},
             )
+
+        assert result["content"][0]["text"] == "done"
+        notifications = [json.loads(line) for line in captured.getvalue().splitlines()]
+        assert len(notifications) == 1
+        echoed = notifications[0]["params"]["progressToken"]
+        assert echoed == 0
+        assert type(echoed) is int
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {"name": "deploy", "arguments": {}, "_meta": {"progressToken": True}},
+            {"name": "deploy", "arguments": {}, "_meta": {"progressToken": False}},
+            {"name": "deploy", "arguments": {}, "_meta": {"progressToken": 1.5}},
+            {"name": "deploy", "arguments": {}, "_meta": {"progressToken": None}},
+            {"name": "deploy", "arguments": {}, "_meta": "call-9"},
+            {"name": "deploy", "arguments": {}, "progressToken": 0},
+        ],
+    )
+    def test_streaming_progress_ignores_non_token_values(self, params: dict):
+        from milo.streaming import Progress
+
+        cli = CLI(name="test")
+
+        @cli.command("deploy", description="Deploy")
+        def deploy():
+            yield Progress(status="Starting", step=0, total=1)
+            return "done"
+
+        captured = io.StringIO()
+        with patch("sys.stdout", captured):
+            result = _call_tool(cli, params)
 
         assert result["content"][0]["text"] == "done"
         assert captured.getvalue() == ""

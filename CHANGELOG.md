@@ -1,9 +1,3 @@
-## Unreleased
-
-### Fixed
-
-- MCP `notifications/progress` now echoes the client's `_meta.progressToken` and is omitted when the client did not request progress. The previous token was the tool name, which clients could not correlate. Found while designing Sunwell's stdio MCP server ([lbliii/sunwell#9](https://github.com/lbliii/sunwell/issues/9)).
-
 ## 0.4.3 — 2026-07-13
 
 ### Changed
