@@ -126,6 +126,9 @@ CLI dispatch — Layers 1-3 cover schema, direct dispatch, and MCP dispatch.
 ## Running tests
 
 ```bash milo-docs:skip reason=includes-full-ci-and-recursive-docs-check
+# Cheap gates: ruff, format, templates, import boundaries, ty
+make preflight
+
 # Full suite
 make test
 

@@ -3,7 +3,7 @@
 PYTHON_VERSION ?= 3.14t
 VENV_DIR ?= .venv
 
-.PHONY: all help setup install test test-cov showcase-test chirp-canary lint format ty bench docs-test ci clean build release-status gh-release changelog changelog-draft
+.PHONY: all help setup install test test-cov showcase-test chirp-canary lint format format-check ty bench docs-test check-templates check-dependency-imports check-internal-imports preflight graphify-baseline ci clean build release-status gh-release changelog changelog-draft
 
 all: help
 
@@ -21,7 +21,10 @@ help:
 	@echo "  make bench     - pytest-benchmark (benchmarks/)"
 	@echo "  make lint      - ruff check"
 	@echo "  make format    - ruff format"
+	@echo "  make format-check - check ruff formatting"
 	@echo "  make ty        - ty type checker"
+	@echo "  make preflight - ruff, format, templates, import gates, ty"
+	@echo "  make graphify-baseline - write docs/audit/graphify-baseline.md"
 	@echo "  make ci        - lint + format check + ty + tests + coverage"
 	@echo "  make docs-test - verify templates and tagged docs snippets"
 	@echo "  make clean     - remove build artifacts"
@@ -66,8 +69,28 @@ lint:
 format:
 	uv run ruff format src/ tests/ benchmarks/ showcase/waypoint/
 
+format-check:
+	uv run ruff format src/ tests/ benchmarks/ showcase/waypoint/ --check
+
 ty:
 	uv run ty check src/milo/
+
+check-templates:
+	uv run python scripts/check_templates.py
+
+check-dependency-imports:
+	uv run python scripts/check_dependency_imports.py
+
+check-internal-imports:
+	uv run python scripts/check_internal_imports.py
+
+preflight: lint format-check check-templates check-dependency-imports check-internal-imports ty
+	@echo "Preflight passed"
+
+graphify-baseline:
+	uv run python scripts/graphify_baseline.py --package src/milo --graphify --out docs/audit/graphify-baseline.md
+	@printf '\n' >> docs/audit/graphify-baseline.md
+	@cat docs/audit/graphify-baseline-notes.md >> docs/audit/graphify-baseline.md
 
 ci: lint
 	uv run ruff format src/ tests/ benchmarks/ showcase/waypoint/ --check

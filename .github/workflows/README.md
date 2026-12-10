@@ -92,6 +92,17 @@ When porting the workflow:
 4. never invent a baseline when no artifact exists; and
 5. require a focused benchmark note for changes to a claimed hot path.
 
+## Preflight
+
+[`ci.yml`](ci.yml) runs a `preflight` job before the test matrix. It is the
+cheap gate: Ruff lint, Ruff format, strict template compile, the first-party
+import boundary, the internal-import ratchet, then ty. `make preflight` is the
+same sequence. The test jobs set `needs: preflight`.
+
+`scripts/lint_silent_exceptions.py` is not in that gate. It already fails on
+four `except`/`continue` sites in `app.py`, `components_cli.py`, `schema.py`,
+and `verify.py`.
+
 ## Other gates
 
 - [`changelog.yml`](changelog.yml) requires a towncrier fragment for
