@@ -13,6 +13,12 @@ icon: code
 
 Milo's type system uses frozen dataclasses for immutability and protocols for structural typing. All types use `@dataclass(frozen=True, slots=True)` for immutability and memory efficiency.
 
+Import them from `milo.types`, or from the `milo` package when that package re-exports the name. `milo._types` still provides the same objects.
+
+```python
+from milo.types import Action, Key, ReducerResult
+```
+
 ## Core types
 
 | Type | Description |

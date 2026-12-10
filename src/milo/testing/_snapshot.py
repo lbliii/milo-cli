@@ -70,7 +70,7 @@ def assert_state(
     expected: Any,
 ) -> None:
     """Feed actions through reducer, assert final state matches."""
-    from milo._types import ReducerResult
+    from milo.types import ReducerResult
 
     state = initial
     for action in actions:

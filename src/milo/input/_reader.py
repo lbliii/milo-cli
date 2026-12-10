@@ -6,10 +6,10 @@ import sys
 from collections.abc import Iterator
 from types import TracebackType
 
-from milo._errors import ErrorCode, InputError
-from milo._types import Key, SpecialKey
+from milo.errors import ErrorCode, InputError
 from milo.input._platform import is_tty, raw_mode, read_available, read_char
 from milo.input._sequences import CTRL_CHARS, ESCAPE_SEQUENCES
+from milo.types import Key, SpecialKey
 
 
 class KeyReader:

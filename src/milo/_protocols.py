@@ -1,10 +1,10 @@
-"""Protocols — stdlib/typing only, no internal imports."""
+"""Protocols over the public action and reducer types."""
 
 from __future__ import annotations
 
 from typing import Any, Protocol, runtime_checkable
 
-from milo._types import Action, ReducerResult
+from milo.types import Action, ReducerResult
 
 
 @runtime_checkable

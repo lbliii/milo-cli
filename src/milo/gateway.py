@@ -249,7 +249,7 @@ def _idle_reaper(children: dict[str, ChildProcess]) -> None:
 
 
 def _classify_gateway_exception(exc: Exception) -> tuple[int, dict[str, Any] | None]:
-    from milo._errors import MiloError
+    from milo.errors import MiloError
 
     if isinstance(exc, MiloError):
         from milo.mcp import classify_exception as _classify_exception
@@ -518,7 +518,7 @@ class GatewayHandler:
         uri = params.get("uri", "")
         is_gateway_ui = isinstance(uri, str) and uri.startswith("ui://milo-gateway/")
         if is_gateway_ui and not self._ui_enabled_for(params):
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_UNSUPPORTED,
@@ -621,7 +621,7 @@ def _proxy_resource(
     is_ui = isinstance(uri, str) and uri.startswith("ui://milo-gateway/")
     if uri not in resource_routing:
         if is_ui:
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_RESOURCE_NOT_FOUND,
@@ -638,7 +638,7 @@ def _proxy_resource(
     child = children.get(cli_name)
     if not child:
         if is_ui:
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_RESOURCE_READ,
@@ -661,7 +661,7 @@ def _proxy_resource(
     except Exception as exc:
         if not is_ui:
             raise
-        from milo._errors import ErrorCode, MCPAppError
+        from milo.errors import ErrorCode, MCPAppError
 
         raise MCPAppError(
             ErrorCode.UI_RESOURCE_READ,
@@ -676,7 +676,7 @@ def _proxy_resource(
         ) from exc
     error = result.get("error")
     if is_ui and isinstance(error, dict):
-        from milo._errors import ErrorCode, MCPAppError
+        from milo.errors import ErrorCode, MCPAppError
 
         child_data = error.get("data")
         reason = (

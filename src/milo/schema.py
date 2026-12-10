@@ -226,7 +226,7 @@ def _validate_schema_value(
         return None
 
     if "anyOf" in value_schema:
-        from milo._errors import InputError
+        from milo.errors import InputError
 
         for candidate in value_schema["anyOf"]:
             try:
@@ -492,7 +492,7 @@ def _raise_argument_error(
     reason: str,
     suggestion: str,
 ) -> typing.NoReturn:
-    from milo._errors import ErrorCode, InputError
+    from milo.errors import ErrorCode, InputError
 
     raise InputError(
         ErrorCode[code_name],

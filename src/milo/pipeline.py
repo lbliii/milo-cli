@@ -12,8 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
-from milo._errors import ErrorCode, PipelineError
-from milo._types import Action, All, Call, Delay, Key, Put, Quit, SpecialKey
+from milo.errors import ErrorCode, PipelineError
+from milo.types import Action, All, Call, Delay, Key, Put, Quit, SpecialKey
 
 # ---------------------------------------------------------------------------
 # Data types

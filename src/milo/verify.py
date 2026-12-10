@@ -789,7 +789,7 @@ def _mcp_apps_view_issues(
 
     read_count = 0
     if read_resource is not None:
-        from milo._errors import format_error
+        from milo.errors import format_error
 
         for uri, resource in resource_entries.items():
             try:
@@ -839,7 +839,7 @@ def _registered_link_issues(cli: CLI) -> list[str]:
 
 def _check_mcp_apps_in_process(cli: CLI) -> VerifyCheck:
     """Validate negotiated MCP Apps views and payload reads in-process."""
-    from milo._errors import format_error
+    from milo.errors import format_error
     from milo.mcp import CLIHandler as _CLIHandler
 
     handler = _CLIHandler(cli)
@@ -903,7 +903,7 @@ class _VerifyGatewayChild:
 
 def _check_mcp_apps_gateway(cli: CLI) -> VerifyCheck:
     """Project one CLI through the real gateway and compare every UI link."""
-    from milo._errors import format_error
+    from milo.errors import format_error
     from milo.gateway import GatewayHandler as _GatewayHandler
     from milo.gateway import discover_all as _discover_all
 

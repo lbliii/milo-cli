@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
-from milo._types import Action, Key, Quit, ReducerResult, SpecialKey
+from milo.types import Action, Key, Quit, ReducerResult, SpecialKey
 
 
 def _match_key(key: Key, target: str | SpecialKey) -> bool:

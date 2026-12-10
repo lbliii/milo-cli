@@ -1,10 +1,10 @@
-"""Tests for _errors.py — error hierarchy, format_compact, error templates."""
+"""Tests for milo.errors — error hierarchy, format_compact, error templates."""
 
 from __future__ import annotations
 
 import pytest
 
-from milo._errors import (
+from milo.errors import (
     AppError,
     DevError,
     ErrorCode,
