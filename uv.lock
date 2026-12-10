@@ -43,15 +43,15 @@ wheels = [
 
 [[package]]
 name = "bengal-pounce"
-version = "0.6.0"
+version = "0.9.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "h11" },
     { name = "milo-cli" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a9/99/3bf019a9c1c4a0f710d897c72e669b2133cc3be7278b6d53d9548753cab8/bengal_pounce-0.6.0.tar.gz", hash = "sha256:3c5834a3ba7e5822f292661286e77ad7c651d80b34149a1dc02f653532acdde6", size = 181583, upload-time = "2026-04-14T00:27:59.006Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/20/d3/4ef68f17ed012e167afbb1210671a14b1cf23aa124a6ff0f99ef5aec3b16/bengal_pounce-0.9.3.tar.gz", hash = "sha256:c4a42cec4336bfc57af6ab83fd7ac6c6a73544c0c8eba77b43b4c87627ab9e3e", size = 254923, upload-time = "2026-12-05T21:28:06.867Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b2/4e/b28ad5fcf2e6ef8152738e8982aadeeb24f81035521774a87af69d495c06/bengal_pounce-0.6.0-py3-none-any.whl", hash = "sha256:48a192de4b926aefd1f053aca25271c9b8e6e637e1e617e92b449aca8f72b5e9", size = 210857, upload-time = "2026-04-14T00:27:57.346Z" },
+    { url = "https://files.pythonhosted.org/packages/17/c7/8bc1b8bb48e846d4db0165c26da5b4c5076657c76c43c127d2080d1a73de/bengal_pounce-0.9.3-py3-none-any.whl", hash = "sha256:369114bbf4ce982b8a2dccd2d489b3874370d3b74abc482c14bb148aa328de62", size = 289400, upload-time = "2026-12-05T21:28:05.621Z" },
 ]
 
 [[package]]
