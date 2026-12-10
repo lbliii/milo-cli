@@ -34,6 +34,7 @@ Start with the narrowest test that proves the behavior, then run the
 release-class gates before opening a pull request:
 
 ```bash
+make preflight
 make lint
 make ty
 make test-cov
@@ -48,7 +49,9 @@ make docs-test
 Template changes additionally require
 `uv run python scripts/check_templates.py`. The Waypoint integration showcase
 uses `make showcase-test`; the released Chirp downstream receipt uses
-`make chirp-canary`.
+`make chirp-canary`. The parked Furatena advisory check is
+`make furatena-canary`
+([`docs/furatena-downstream-canary.md`](docs/furatena-downstream-canary.md)).
 
 CI runs the tests on ordinary Python 3.14 with the GIL enabled and on Python
 3.14t with `PYTHON_GIL=0`. Concurrency-sensitive changes need focused stress,

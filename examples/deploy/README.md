@@ -23,6 +23,6 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","a
 ## Copy This When
 
 - A command needs both human confirmation and structured agent output.
-- MCP clients need progress notifications while the command works.
+- MCP clients need progress notifications while the command works. The client sends a string or integer `progressToken` in `params._meta`; Milo echoes it and does not emit progress without one.
 - The CLI exposes read-only resources or reusable prompts alongside tools.
 - You need schema constraints from `Annotated[...]` to be visible in MCP.

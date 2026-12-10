@@ -255,11 +255,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/5e/73/e01e4c5e11ad0494f
 
 [[package]]
 name = "kida-templates"
-version = "0.11.0"
+version = "0.13.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/b9/23/b1db649aa88a1a2a8e3e2fd8f0aa6f1975799311754a56b8202b24c467b8/kida_templates-0.11.0.tar.gz", hash = "sha256:106dace9de272ee7af6577d6b4c439dd8be143acf8721c937366f84991d7f1a7", size = 612139, upload-time = "2026-07-07T18:10:19.095Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ca/c9/a8d0c7ef7e5ae671c273f31b5bba1efc2af903ef2dba6205087f34a94d74/kida_templates-0.13.0.tar.gz", hash = "sha256:389fcf89bfdd2f57f1778a8831407e57f8d1a9d5edbaa7584ababa56ab2bdcc1", size = 742909, upload-time = "2026-12-06T17:43:48.158Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/82/a0/cd7571802488cb837f98600f17baca0c72d56c70cd1dea7becb77dccd43c/kida_templates-0.11.0-py3-none-any.whl", hash = "sha256:e8a874eebd5bc42669343b077bb14b7c38e8b24fba83ac4800c4261520eb3e9e", size = 426603, upload-time = "2026-07-07T18:10:17.38Z" },
+    { url = "https://files.pythonhosted.org/packages/95/8c/d6abfa2c8d6248d7b8142bd7a9e213e4261ab59c31f4c783e928c4103e0c/kida_templates-0.13.0-py3-none-any.whl", hash = "sha256:f68739b59775f67b6e2a62735227ff864b7e332a411cc00165a29db66344c1c4", size = 486215, upload-time = "2026-12-06T17:43:46.554Z" },
 ]
 
 [[package]]
@@ -294,7 +294,7 @@ wheels = [
 
 [[package]]
 name = "milo-cli"
-version = "0.4.2"
+version = "0.4.4"
 source = { editable = "." }
 dependencies = [
     { name = "kida-templates" },
@@ -331,7 +331,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "bengal", marker = "extra == 'docs'", specifier = ">=0.3.2" },
-    { name = "kida-templates", specifier = ">=0.11.0,<0.12.0" },
+    { name = "kida-templates", specifier = ">=0.11.0,<0.14.0" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0" },
     { name = "watchfiles", marker = "extra == 'watch'", specifier = ">=1.0" },
 ]

@@ -30,7 +30,13 @@ from milo import __version__ as _server_version
 from milo._child import ChildProcess
 from milo._jsonrpc import MCP_VERSION as _MCP_VERSION
 from milo._jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
-from milo._jsonrpc import _parse_request, _stderr, _write_error, _write_result
+from milo._jsonrpc import (
+    _client_progress_token,
+    _parse_request,
+    _stderr,
+    _write_error,
+    _write_result,
+)
 from milo._mcp_router import MethodNotFoundError, UnsupportedProtocolVersionError, dispatch
 from milo.registry import list_clis
 
@@ -593,7 +599,10 @@ def _proxy_call(
             },
         }
 
-    result = child.send_call("tools/call", {"name": original_name, "arguments": arguments})
+    result = child.send_call(
+        "tools/call",
+        _with_client_progress({"name": original_name, "arguments": arguments}, params),
+    )
     if "error" in result:
         error = result["error"]
         return {
@@ -647,7 +656,10 @@ def _proxy_resource(
         return {"contents": []}
 
     try:
-        result = child.send_call("resources/read", {"uri": original_uri})
+        result = child.send_call(
+            "resources/read",
+            _with_client_progress({"uri": original_uri}, params),
+        )
     except Exception as exc:
         if not is_ui:
             raise
@@ -713,8 +725,29 @@ def _proxy_prompt(
         return {"messages": []}
 
     return child.send_call(
-        "prompts/get", {"name": original_name, "arguments": params.get("arguments", {})}
+        "prompts/get",
+        _with_client_progress(
+            {"name": original_name, "arguments": params.get("arguments", {})},
+            params,
+        ),
     )
+
+
+def _with_client_progress(
+    child_params: dict[str, Any], request_params: dict[str, Any]
+) -> dict[str, Any]:
+    """Attach the caller's progress token without inventing one.
+
+    Only a string or integer ``params._meta.progressToken`` is forwarded.
+    Other ``_meta`` fields stay on the gateway request so child protocol
+    metadata is not replaced by the client's metadata. Integer ``0`` is kept.
+    """
+    token = _client_progress_token(request_params)
+    if token is None:
+        return child_params
+    forwarded = dict(child_params)
+    forwarded["_meta"] = {"progressToken": token}
+    return forwarded
 
 
 if __name__ == "__main__":
