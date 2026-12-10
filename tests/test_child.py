@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 from unittest.mock import MagicMock, patch
@@ -77,7 +78,7 @@ class TestChildProcess:
         progress = {
             "jsonrpc": "2.0",
             "method": "notifications/progress",
-            "params": {"message": "halfway"},
+            "params": {"progressToken": "stream", "message": "halfway"},
         }
         call_response = {"jsonrpc": "2.0", "id": 3, "result": {"ok": True}}
         mock_proc = _make_mock_popen(
@@ -86,9 +87,55 @@ class TestChildProcess:
         mock_popen_cls.return_value = mock_proc
 
         child = ChildProcess("test", ["python", "-m", "test"])
-        result = child.send_call("tools/call", {"name": "stream"})
+        captured = io.StringIO()
+        with patch("sys.stdout", captured):
+            result = child.send_call("tools/call", {"name": "stream"})
 
         assert result == {"ok": True}
+        assert captured.getvalue() == ""
+
+    @patch("milo._child.subprocess.Popen")
+    def test_send_call_relays_progress_with_client_token_zero(
+        self, mock_popen_cls: MagicMock
+    ) -> None:
+        init_response = {"jsonrpc": "2.0", "id": 2, "result": {"protocolVersion": "2025-11-25"}}
+        other = {
+            "jsonrpc": "2.0",
+            "method": "notifications/message",
+            "params": {"data": "ignored"},
+        }
+        progress = {
+            "jsonrpc": "2.0",
+            "method": "notifications/progress",
+            "params": {"progressToken": "add", "progress": 0, "message": "halfway"},
+        }
+        call_response = {"jsonrpc": "2.0", "id": 3, "result": {"ok": True}}
+        mock_proc = _make_mock_popen(
+            [_discover_not_found(), init_response, other, progress, call_response]
+        )
+        mock_popen_cls.return_value = mock_proc
+
+        child = ChildProcess("test", ["python", "-m", "test"])
+        captured = io.StringIO()
+        with patch("sys.stdout", captured):
+            result = child.send_call(
+                "tools/call",
+                {"name": "add", "arguments": {}, "_meta": {"progressToken": 0}},
+            )
+
+        assert result == {"ok": True}
+        notes = [json.loads(line) for line in captured.getvalue().splitlines()]
+        assert notes == [
+            {
+                "jsonrpc": "2.0",
+                "method": "notifications/progress",
+                "params": {"progressToken": 0, "progress": 0, "message": "halfway"},
+            }
+        ]
+        assert type(notes[0]["params"]["progressToken"]) is int
+        written = [json.loads(call.args[0]) for call in mock_proc.stdin.write.call_args_list]
+        tool_call = next(request for request in written if request.get("method") == "tools/call")
+        assert tool_call["params"]["_meta"]["progressToken"] == 0
 
     @patch("milo._child.subprocess.Popen")
     def test_fetch_tools(self, mock_popen_cls: MagicMock) -> None:
@@ -127,6 +174,33 @@ class TestChildProcess:
         assert request["params"]["_meta"]["io.modelcontextprotocol/clientCapabilities"][
             "extensions"
         ] == {MCP_APPS_EXTENSION_ID: {"mimeTypes": [MCP_APPS_MIME_TYPE]}}
+
+    @patch("milo._child.subprocess.Popen")
+    def test_send_call_to_stateless_child_keeps_progress_token_zero(
+        self, mock_popen_cls: MagicMock
+    ) -> None:
+        discover_response = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {"supportedVersions": ["2026-07-28"]},
+        }
+        call_response = {"jsonrpc": "2.0", "id": 2, "result": {"ok": True}}
+        mock_proc = _make_mock_popen([discover_response, call_response])
+        mock_popen_cls.return_value = mock_proc
+
+        child = ChildProcess("test", ["python", "-m", "test"])
+        result = child.send_call(
+            "tools/call",
+            {"name": "add", "arguments": {}, "_meta": {"progressToken": 0}},
+        )
+
+        assert result == {"ok": True}
+        written = [call.args[0] for call in mock_proc.stdin.write.call_args_list]
+        request = json.loads(written[-1].strip())
+        meta = request["params"]["_meta"]
+        assert meta["progressToken"] == 0
+        assert type(meta["progressToken"]) is int
+        assert meta["io.modelcontextprotocol/protocolVersion"] == "2026-07-28"
 
     @patch("milo._child.subprocess.Popen")
     def test_send_call_records_child_error(self, mock_popen_cls: MagicMock) -> None:

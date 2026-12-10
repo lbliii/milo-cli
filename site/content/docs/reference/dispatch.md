@@ -94,7 +94,16 @@ data because agent-visible inputs remain defined only by the command schema.
 | `dict` / `list` | Formatted by `--format` | Text plus `structuredContent` |
 | `int` / `float` / `bool` | Formatted by `--format` | Text plus `structuredContent` |
 | `None` | No structured value | Text content from serialization |
-| Generator yielding `Progress` | Progress output, then final value | `notifications/progress`, then final value |
+| Generator yielding `Progress` | Progress output, then final value | `notifications/progress` echoing the client's token, then the final value |
+
+MCP `notifications/progress` follows the 2025-11-25 progress rule. Milo emits
+one notification per `Progress` yield only when the client sent a string or
+integer `progressToken` at `params._meta.progressToken`, and the notification
+echoes that token. `0` is a valid token. A missing token, a boolean, or any
+other value produces no progress notification, and Milo does not substitute
+the tool name. The gateway forwards the same token on proxied `tools/call`,
+`resources/read`, and `prompts/get` requests, then relays child progress
+notifications with that token.
 
 Use JSON-serializable return values for commands that agents or `--format json`
 will consume.

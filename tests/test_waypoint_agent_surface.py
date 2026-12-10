@@ -357,7 +357,11 @@ def test_real_jsonrpc_agent_loop_lists_calls_resources_and_progress(tmp_path: Pa
             "jsonrpc": "2.0",
             "id": 8,
             "method": "tools/call",
-            "params": {"name": "pick", "arguments": {"attempt": "rpc-agent"}},
+            "params": {
+                "name": "pick",
+                "arguments": {"attempt": "rpc-agent"},
+                "_meta": {"progressToken": "pick-1"},
+            },
         },
         {
             "jsonrpc": "2.0",
@@ -405,7 +409,11 @@ def test_real_jsonrpc_agent_loop_lists_calls_resources_and_progress(tmp_path: Pa
             "jsonrpc": "2.0",
             "id": 16,
             "method": "tools/call",
-            "params": {"name": "undo", "arguments": {"checkpoint": second_oid}},
+            "params": {
+                "name": "undo",
+                "arguments": {"checkpoint": second_oid},
+                "_meta": {"progressToken": "undo-1"},
+            },
         },
         {
             "jsonrpc": "2.0",
@@ -418,6 +426,12 @@ def test_real_jsonrpc_agent_loop_lists_calls_resources_and_progress(tmp_path: Pa
     assert _response(final, 8)["result"]["structuredContent"]["status"] == "picked"
     progress = [message for message in final if message.get("method") == "notifications/progress"]
     assert [message["params"]["progress"] for message in progress] == [0, 1, 0, 1]
+    assert [message["params"]["progressToken"] for message in progress] == [
+        "pick-1",
+        "pick-1",
+        "undo-1",
+        "undo-1",
+    ]
     assert (
         json.loads(_response(final, 9)["result"]["contents"][0]["text"])[0]["attempt"]
         == "rpc-agent"

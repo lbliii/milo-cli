@@ -12,6 +12,23 @@ MCP_PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion"
 UNSUPPORTED_PROTOCOL_VERSION = -32004
 
 
+def _client_progress_token(params: dict[str, Any]) -> str | int | None:
+    """Return the client's MCP progress token, if this call asked for progress.
+
+    The token lives at ``params._meta.progressToken`` and must be a string or
+    integer. ``0`` is a valid token. Booleans are not integers here. A missing
+    or non-conforming token means the server must not emit
+    ``notifications/progress``.
+    """
+    meta = params.get("_meta")
+    if not isinstance(meta, dict):
+        return None
+    token = meta.get("progressToken")
+    if isinstance(token, bool) or not isinstance(token, (str, int)):
+        return None
+    return token
+
+
 def _parse_request(line: str) -> tuple[Any, str, dict[str, Any], bool] | None:
     """Parse and validate one JSON-RPC request line.
 

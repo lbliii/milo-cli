@@ -12,7 +12,14 @@ from typing import TYPE_CHECKING, Any
 from milo import __version__ as _server_version
 from milo._jsonrpc import MCP_VERSION as _MCP_VERSION
 from milo._jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
-from milo._jsonrpc import _parse_request, _stderr, _write_error, _write_notification, _write_result
+from milo._jsonrpc import (
+    _client_progress_token,
+    _parse_request,
+    _stderr,
+    _write_error,
+    _write_notification,
+    _write_result,
+)
 from milo._mcp_router import MethodNotFoundError, UnsupportedProtocolVersionError, dispatch
 from milo.observability import RequestLogger, log_request, new_correlation_id
 
@@ -506,10 +513,14 @@ def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
 
     If the handler returns a generator yielding Progress objects, each
     Progress is emitted as a ``notifications/progress`` JSON-RPC
-    notification before the final result is returned.
+    notification before the final result is returned. The notification's
+    ``progressToken`` is the token the client sent in ``params._meta``.
+    Progress is not emitted when the client did not ask for it: the MCP
+    spec requires the server to echo that token, not to invent one.
     """
     tool_name = params.get("name", "")
     arguments = params.get("arguments", {})
+    progress_token = _client_progress_token(params)
 
     try:
         _ensure_public_tool(cli, tool_name)
@@ -523,11 +534,11 @@ def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
             try:
                 while True:
                     value = next(result)
-                    if isinstance(value, Progress):
+                    if isinstance(value, Progress) and progress_token is not None:
                         _write_notification(
                             "notifications/progress",
                             {
-                                "progressToken": tool_name,
+                                "progressToken": progress_token,
                                 "progress": value.step,
                                 "total": value.total or None,
                                 "message": value.status,
