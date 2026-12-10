@@ -159,7 +159,7 @@ class Config:
             return errors
         self._validate_types(spec.defaults, self._data, errors, prefix="")
         if errors and raise_on_error:
-            from milo._errors import ConfigError, ErrorCode
+            from milo.errors import ConfigError, ErrorCode
 
             raise ConfigError(
                 ErrorCode.CFG_VALIDATE,

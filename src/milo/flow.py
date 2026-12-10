@@ -6,8 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from milo._errors import ErrorCode, FlowError
-from milo._types import Action, Quit, ReducerResult, Transition
+from milo.errors import ErrorCode, FlowError
+from milo.types import Action, Quit, ReducerResult, Transition
 
 
 def _default_transition(from_name: str, to_name: str) -> Transition:

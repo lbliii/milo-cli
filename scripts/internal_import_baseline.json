@@ -52,16 +52,6 @@
       "count": 1
     },
     {
-      "path": "src/milo/_protocols.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_protocols.py",
-      "symbol": "milo._types.ReducerResult",
-      "count": 1
-    },
-    {
       "path": "src/milo/_scaffold/default/tests/test_app.py",
       "symbol": "milo.mcp._CLIHandler",
       "count": 1
@@ -89,41 +79,6 @@
     {
       "path": "src/milo/app.py",
       "symbol": "milo._compat.watch_terminal_resize",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._errors.AppError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._errors.format_render_error",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._types.AppStatus",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._types.RenderTarget",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._types.ViewState",
       "count": 1
     },
     {
@@ -217,128 +172,8 @@
       "count": 1
     },
     {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 3
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._errors.InputError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._errors.MiloError",
-      "count": 3
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._errors.format_error",
-      "count": 2
-    },
-    {
       "path": "src/milo/completions.py",
       "symbol": "milo._compat.default_shell",
-      "count": 1
-    },
-    {
-      "path": "src/milo/config.py",
-      "symbol": "milo._errors.ConfigError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/config.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/context.py",
-      "symbol": "milo._errors.AppError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/context.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/dev.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/flow.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/flow.py",
-      "symbol": "milo._errors.FlowError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/flow.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/flow.py",
-      "symbol": "milo._types.Quit",
-      "count": 1
-    },
-    {
-      "path": "src/milo/flow.py",
-      "symbol": "milo._types.ReducerResult",
-      "count": 1
-    },
-    {
-      "path": "src/milo/flow.py",
-      "symbol": "milo._types.Transition",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.FieldSpec",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.FieldState",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.FieldType",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.FormState",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.Key",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.Put",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.ReducerResult",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo._types.SpecialKey",
       "count": 1
     },
     {
@@ -349,21 +184,6 @@
     {
       "path": "src/milo/gateway.py",
       "symbol": "milo._child.ChildProcess",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 5
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._errors.MCPAppError",
-      "count": 5
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._errors.MiloError",
       "count": 1
     },
     {
@@ -437,64 +257,9 @@
       "count": 1
     },
     {
-      "path": "src/milo/input/__init__.py",
-      "symbol": "milo._types.Key",
-      "count": 1
-    },
-    {
-      "path": "src/milo/input/__init__.py",
-      "symbol": "milo._types.SpecialKey",
-      "count": 1
-    },
-    {
-      "path": "src/milo/input/_reader.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/input/_reader.py",
-      "symbol": "milo._errors.InputError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/input/_reader.py",
-      "symbol": "milo._types.Key",
-      "count": 1
-    },
-    {
-      "path": "src/milo/input/_reader.py",
-      "symbol": "milo._types.SpecialKey",
-      "count": 1
-    },
-    {
-      "path": "src/milo/input/_sequences.py",
-      "symbol": "milo._types.Key",
-      "count": 1
-    },
-    {
-      "path": "src/milo/input/_sequences.py",
-      "symbol": "milo._types.SpecialKey",
-      "count": 1
-    },
-    {
       "path": "src/milo/mcp.py",
       "symbol": "milo._command_defs.LazyImportError",
       "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 3
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._errors.MCPAppError",
-      "count": 2
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._errors.MiloError",
-      "count": 3
     },
     {
       "path": "src/milo/mcp.py",
@@ -572,228 +337,8 @@
       "count": 2
     },
     {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._errors.PipelineError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._types.All",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._types.Call",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._types.Delay",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._types.Key",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._types.Put",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._types.Quit",
-      "count": 1
-    },
-    {
-      "path": "src/milo/pipeline.py",
-      "symbol": "milo._types.SpecialKey",
-      "count": 1
-    },
-    {
-      "path": "src/milo/plugins.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/plugins.py",
-      "symbol": "milo._errors.PluginError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/plugins.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/reducers.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/reducers.py",
-      "symbol": "milo._types.Key",
-      "count": 1
-    },
-    {
-      "path": "src/milo/reducers.py",
-      "symbol": "milo._types.Quit",
-      "count": 1
-    },
-    {
-      "path": "src/milo/reducers.py",
-      "symbol": "milo._types.ReducerResult",
-      "count": 1
-    },
-    {
-      "path": "src/milo/reducers.py",
-      "symbol": "milo._types.SpecialKey",
-      "count": 1
-    },
-    {
       "path": "src/milo/registry.py",
       "symbol": "milo._compat.data_dir",
-      "count": 1
-    },
-    {
-      "path": "src/milo/schema.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/schema.py",
-      "symbol": "milo._errors.InputError",
-      "count": 2
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._errors.ErrorCode",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._errors.StateError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.All",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Batch",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Call",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Cmd",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Debounce",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Delay",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Fork",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Put",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Quit",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Race",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.ReducerResult",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Retry",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Select",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Sequence",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Take",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.TakeEvery",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.TakeLatest",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.TickCmd",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.Timeout",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.TryCall",
-      "count": 1
-    },
-    {
-      "path": "src/milo/state.py",
-      "symbol": "milo._types.ViewState",
       "count": 1
     },
     {
@@ -890,31 +435,6 @@
       "path": "src/milo/testing/_mcp.py",
       "symbol": "milo.mcp._call_tool",
       "count": 1
-    },
-    {
-      "path": "src/milo/testing/_record.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/testing/_replay.py",
-      "symbol": "milo._types.Action",
-      "count": 1
-    },
-    {
-      "path": "src/milo/testing/_replay.py",
-      "symbol": "milo._types.ReducerResult",
-      "count": 1
-    },
-    {
-      "path": "src/milo/testing/_snapshot.py",
-      "symbol": "milo._types.ReducerResult",
-      "count": 1
-    },
-    {
-      "path": "src/milo/verify.py",
-      "symbol": "milo._errors.format_error",
-      "count": 3
     },
     {
       "path": "src/milo/verify.py",
