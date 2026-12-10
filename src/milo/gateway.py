@@ -27,7 +27,7 @@ from typing import Any
 from urllib.parse import quote
 
 from milo import __version__ as _server_version
-from milo._child import ChildProcess
+from milo.child import ChildProcess
 from milo.jsonrpc import MCP_VERSION as _MCP_VERSION
 from milo.jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
 from milo.jsonrpc import client_progress_token as _client_progress_token

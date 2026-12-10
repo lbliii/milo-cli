@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from milo._compat import data_dir
+from milo.compat import data_dir
 
 _REGISTRY_DIR = data_dir()
 _REGISTRY_FILE = _REGISTRY_DIR / "registry.json"

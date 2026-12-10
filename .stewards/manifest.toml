@@ -15,7 +15,7 @@ gotchas = [
   "`function_to_schema()` omits `Context` and `ctx`; dispatch injects them. Reducers stay pure.",
   "MCP stdout is JSON-RPC. Library code returns values; diagnostics use stderr or `errorData`.",
   "Public names in `src/milo/__init__.py` stay lazy via `__getattr__`. Keep `_Py_mod_gil()`.",
-  "Shared state in `state.py`, `app.py`, `gateway.py`, `_child.py`, and registries needs a lock and a `PYTHON_GIL=0` test.",
+  "Shared state in `state.py`, `app.py`, `gateway.py`, `child.py`, and registries needs a lock and a `PYTHON_GIL=0` test.",
   "Restore raw mode, alternate screen, cursor, mouse, and resize monitors even when render or teardown fails.",
   "`.kida` templates compile strict with `validate_calls=True`. `{% def %}` stays top-level.",
 ]

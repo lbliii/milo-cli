@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
-from milo.input._platform import is_tty
+from milo.input import is_tty
 from milo.types import (
     Action,
     FieldSpec,

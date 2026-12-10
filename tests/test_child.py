@@ -400,3 +400,12 @@ class TestGracefulKill:
         assert child._proc is None
         child.kill()  # Should not raise
         assert child._proc is None
+
+
+def test_child_module_alias() -> None:
+    """Public and legacy imports are one module."""
+    import milo._child as legacy
+    import milo.child as public
+
+    assert legacy is public
+    assert legacy.ChildProcess is public.ChildProcess
