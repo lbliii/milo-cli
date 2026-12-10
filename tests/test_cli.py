@@ -213,10 +213,10 @@ class TestCmdReplay:
         """Test replay with a custom reducer loaded via module:attr."""
         with tempfile.TemporaryDirectory() as tmp:
             session = self._make_session_file(tmp)
-            # Patch the replay function inside milo.testing._replay
+            # Patch the replay function re-exported by milo.testing
             from unittest.mock import patch as _patch
 
-            with _patch("milo.testing._replay.replay") as mock_replay:
+            with _patch("milo.testing.replay") as mock_replay:
                 mock_replay.return_value = "done"
                 main(["replay", str(session), "--speed", "0", "--reducer", "os.path:join"])
             mock_replay.assert_called_once()

@@ -27,7 +27,6 @@ from typing import Any
 from urllib.parse import quote
 
 from milo import __version__ as _server_version
-from milo._child import ChildProcess
 from milo._jsonrpc import MCP_VERSION as _MCP_VERSION
 from milo._jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
 from milo._jsonrpc import (
@@ -38,6 +37,7 @@ from milo._jsonrpc import (
     _write_result,
 )
 from milo._mcp_router import MethodNotFoundError, UnsupportedProtocolVersionError, dispatch
+from milo.child import ChildProcess
 from milo.registry import list_clis
 
 _logger = logging.getLogger("milo.gateway")

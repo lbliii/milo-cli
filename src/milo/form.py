@@ -16,7 +16,7 @@ from milo._types import (
     Key,
     SpecialKey,
 )
-from milo.input._platform import is_tty
+from milo.input import is_tty
 
 __all__ = [
     "form",

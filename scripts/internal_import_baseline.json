@@ -2,41 +2,6 @@
   "schema": 1,
   "findings": [
     {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc.MCP_PROTOCOL_VERSION_META_KEY",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc.MCP_VERSION",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc.UNSUPPORTED_PROTOCOL_VERSION",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc._client_progress_token",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_child.py",
-      "symbol": "milo._jsonrpc._write_notification",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_cli_help.py",
-      "symbol": "milo._command_defs.CommandDef",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_cli_help.py",
-      "symbol": "milo._command_defs.LazyCommandDef",
-      "count": 1
-    },
-    {
       "path": "src/milo/_mcp_router.py",
       "symbol": "milo._jsonrpc.MCP_PROTOCOL_VERSION_META_KEY",
       "count": 1
@@ -83,16 +48,6 @@
     },
     {
       "path": "src/milo/app.py",
-      "symbol": "milo._compat.enable_vt_processing",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._compat.watch_terminal_resize",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
       "symbol": "milo._errors.AppError",
       "count": 1
     },
@@ -124,41 +79,6 @@
     {
       "path": "src/milo/app.py",
       "symbol": "milo._types.ViewState",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo.input._platform.is_tty",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo.input._reader.KeyReader",
-      "count": 1
-    },
-    {
-      "path": "src/milo/cli.py",
-      "symbol": "milo._scaffold.ScaffoldError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/cli.py",
-      "symbol": "milo._scaffold.scaffold",
-      "count": 1
-    },
-    {
-      "path": "src/milo/cli.py",
-      "symbol": "milo.testing._record.load_recording",
-      "count": 1
-    },
-    {
-      "path": "src/milo/cli.py",
-      "symbol": "milo.testing._replay.replay",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._cli_help.generate_help_all",
       "count": 1
     },
     {
@@ -235,11 +155,6 @@
       "path": "src/milo/commands.py",
       "symbol": "milo._errors.format_error",
       "count": 2
-    },
-    {
-      "path": "src/milo/completions.py",
-      "symbol": "milo._compat.default_shell",
-      "count": 1
     },
     {
       "path": "src/milo/config.py",
@@ -339,16 +254,6 @@
     {
       "path": "src/milo/form.py",
       "symbol": "milo._types.SpecialKey",
-      "count": 1
-    },
-    {
-      "path": "src/milo/form.py",
-      "symbol": "milo.input._platform.is_tty",
-      "count": 1
-    },
-    {
-      "path": "src/milo/gateway.py",
-      "symbol": "milo._child.ChildProcess",
       "count": 1
     },
     {
@@ -662,11 +567,6 @@
       "count": 1
     },
     {
-      "path": "src/milo/registry.py",
-      "symbol": "milo._compat.data_dir",
-      "count": 1
-    },
-    {
       "path": "src/milo/schema.py",
       "symbol": "milo._errors.ErrorCode",
       "count": 1
@@ -939,11 +839,6 @@
     {
       "path": "src/milo/verify.py",
       "symbol": "milo.mcp._list_tools",
-      "count": 1
-    },
-    {
-      "path": "src/milo/version_check.py",
-      "symbol": "milo._compat.data_dir",
       "count": 1
     }
   ]

@@ -1781,7 +1781,7 @@ class CLI:
 
     def generate_help_all(self) -> str:
         """Generate a full command tree reference in markdown."""
-        from milo._cli_help import generate_help_all
+        from milo.cli_help import generate_help_all
 
         return generate_help_all(self)
 
