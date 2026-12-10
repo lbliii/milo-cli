@@ -1,0 +1,294 @@
+network = "Milo"
+intro = "Use this map plus the nearest scoped map. Manifest: `.stewards/manifest.toml`."
+max_active_bytes = 24576
+coverage_roots = ["src/milo"]
+
+commands = [
+  "`make preflight` — ruff, format, templates, import boundaries, internal-import ratchet, ty.",
+  "`make test` — pytest with `PYTHON_GIL=0`.",
+  "`make docs-test` — strict templates and tagged snippets.",
+  "`uv run python .stewards/project.py --check` and `uv run python .stewards/verify.py --coverage`.",
+]
+
+gotchas = [
+  "Runtime dependency is only `kida-templates`. No click, rich, Pydantic, attrs, or C extensions.",
+  "`function_to_schema()` omits `Context` and `ctx`; dispatch injects them. Reducers stay pure.",
+  "MCP stdout is JSON-RPC. Library code returns values; diagnostics use stderr or `errorData`.",
+  "Public names in `src/milo/__init__.py` stay lazy via `__getattr__`. Keep `_Py_mod_gil()`.",
+  "Shared state in `state.py`, `app.py`, `gateway.py`, `_child.py`, and registries needs a lock and a `PYTHON_GIL=0` test.",
+  "Restore raw mode, alternate screen, cursor, mouse, and resize monitors even when render or teardown fails.",
+  "`.kida` templates compile strict with `validate_calls=True`. `{% def %}` stays top-level.",
+]
+
+[check.ruff]
+invoke = "uv run ruff check src/ tests/ benchmarks/ showcase/waypoint/"
+location = "Makefile"
+proof_contains = "uv run ruff check src/ tests/ benchmarks/ showcase/waypoint/"
+
+[check.format]
+invoke = "uv run ruff format src/ tests/ benchmarks/ showcase/waypoint/ --check"
+location = "Makefile"
+proof_contains = "uv run ruff format src/ tests/ benchmarks/ showcase/waypoint/ --check"
+
+[check.ty]
+invoke = "uv run ty check src/milo/"
+location = "Makefile"
+proof_contains = "uv run ty check src/milo/"
+
+[check.templates]
+invoke = "uv run python scripts/check_templates.py"
+location = "scripts/check_templates.py"
+proof_contains = "validate_calls=True"
+
+[check.dependency-imports]
+invoke = "uv run python scripts/check_dependency_imports.py"
+location = "scripts/check_dependency_imports.py"
+proof_contains = "private dependency import"
+
+[check.internal-imports]
+invoke = "uv run python scripts/check_internal_imports.py"
+location = "scripts/check_internal_imports.py"
+proof_contains = "private cross-package import"
+
+[check.command-contract]
+invoke = "uv run pytest tests/test_command_contract.py -q"
+location = "tests/test_command_contract.py"
+proof_contains = "test_command_result_matches_call_call_raw_invoke_and_mcp"
+
+[check.input-cleanup]
+invoke = "uv run pytest tests/test_input.py -q"
+location = "tests/test_input.py"
+proof_contains = "test_raw_mode_restores_on_exception"
+
+[check.scaffold-verify]
+invoke = "uv run pytest tests/test_verify.py -q"
+location = "tests/test_verify.py"
+proof_contains = "test_freshly_scaffolded_project_passes"
+
+[check.testing-helpers]
+invoke = "uv run pytest tests/test_testing.py -q"
+location = "tests/test_testing.py"
+proof_contains = "test_fails_when_saga_stops_before_expected_steps_are_consumed"
+
+[check.gil-tests]
+invoke = "PYTHON_GIL=0 uv run pytest tests/ -q --tb=short --timeout=120"
+location = "Makefile"
+proof_contains = "PYTHON_GIL=0 uv run pytest tests/ -q --tb=short --timeout=120"
+
+[check.docs-snippets]
+invoke = "uv run pytest tests/docs/test_snippets.py -q"
+location = "tests/docs/test_snippets.py"
+proof_contains = "test_tagged_shell_snippet_runs"
+
+[check.example-index]
+invoke = "uv run pytest tests/docs/test_readme_example_index.py -q"
+location = "tests/docs/test_readme_example_index.py"
+proof_contains = "test_every_example_is_referenced_in_readme"
+
+[check.public-claims]
+invoke = "uv run pytest tests/docs/test_public_claims.py -q"
+location = "tests/docs/test_public_claims.py"
+proof_contains = "test_public_claims_have_unique_ids_and_existing_evidence"
+
+[[steward]]
+id = "root"
+path = "AGENTS.md"
+
+[[steward]]
+id = "core"
+path = "src/milo/AGENTS.md"
+point_of_view = "One typed function is the CLI, MCP, schema, and llms.txt contract."
+guardrails = [
+  "Do not add a runtime dependency, a top-level import in `src/milo/__init__.py`, or a second schema source.",
+]
+
+[[steward]]
+id = "input"
+path = "src/milo/input/AGENTS.md"
+point_of_view = "Raw input must decode to stable keys and always restore the terminal."
+guardrails = [
+  "Enter raw mode only for TTYs, and keep termios calls in the platform adapter.",
+]
+
+[[steward]]
+id = "templates"
+path = "src/milo/templates/AGENTS.md"
+point_of_view = "Bundled Kida templates stay strict and readable without color."
+guardrails = [
+  "Keep `{% def %}` at top level, and measure terminal width with display cells rather than `len()`.",
+]
+
+[[steward]]
+id = "scaffold"
+path = "src/milo/_scaffold/AGENTS.md"
+point_of_view = "`milo new` and `milo verify` are the first path agents and humans copy."
+guardrails = [
+  "Refuse to overwrite an existing directory, and do not add a runtime dependency to the default project.",
+]
+
+[[steward]]
+id = "testing"
+path = "src/milo/testing/AGENTS.md"
+point_of_view = "Test helpers assert observable render, saga, and MCP results."
+guardrails = [
+  "Do not bless a snapshot mismatch without naming the contract that changed.",
+]
+
+[[steward]]
+id = "tests"
+path = "tests/AGENTS.md"
+point_of_view = "The suite is the proof that CLI, MCP, schema, and free-threading stay aligned."
+guardrails = [
+  "Do not synchronize concurrency tests with sleeps or loosen a flaky assertion without a root cause.",
+]
+
+[[steward]]
+id = "docs"
+path = "docs/AGENTS.md"
+point_of_view = "Agent docs are short commands that match the current public API."
+guardrails = [
+  "Do not document a command, flag, or path that the public API, scaffold, or examples do not implement.",
+]
+
+[[steward]]
+id = "examples"
+path = "examples/AGENTS.md"
+point_of_view = "Examples are copy paths, and the README index names the ones that exist."
+guardrails = [
+  "Keep examples on the default install: no private paths, tokens, or extra runtime dependencies.",
+]
+
+[[steward]]
+id = "site"
+path = "site/AGENTS.md"
+point_of_view = "The public site is the contract readers see after the README."
+guardrails = [
+  "Release notes, CHANGELOG.md, and pyproject.toml version metadata tell the same story.",
+]
+
+[[steward]]
+id = "benchmarks"
+path = "benchmarks/AGENTS.md"
+point_of_view = "Hot-path numbers stay tied to a named workload and a baseline."
+guardrails = [
+  "Name the workload, Python build, GIL state, and baseline before treating a number as evidence.",
+]
+
+[[invariant]]
+id = "root-ruff"
+steward = "root"
+severity = "P1"
+verification = "machine"
+enforced_by = "ruff"
+statement = "Ruff lint stays clean on the gated tree."
+
+[[invariant]]
+id = "root-format"
+steward = "root"
+severity = "P1"
+verification = "machine"
+enforced_by = "format"
+statement = "Ruff format stays clean on the gated tree."
+
+[[invariant]]
+id = "root-ty"
+steward = "root"
+severity = "P1"
+verification = "machine"
+enforced_by = "ty"
+statement = "ty check passes for src/milo."
+
+[[invariant]]
+id = "root-boundary"
+steward = "root"
+severity = "P0"
+verification = "machine"
+enforced_by = "dependency-imports"
+statement = "Private imports of sibling first-party packages stay inside the frozen baseline."
+
+[[invariant]]
+id = "root-internal"
+steward = "root"
+severity = "P0"
+verification = "machine"
+enforced_by = "internal-imports"
+statement = "Cross-package private imports stay inside the frozen baseline."
+
+[[invariant]]
+id = "core-dispatch"
+steward = "core"
+severity = "P0"
+verification = "machine"
+enforced_by = "command-contract"
+statement = "invoke, call, call_raw, and MCP tools/call agree on command results."
+
+[[invariant]]
+id = "input-raw-mode"
+steward = "input"
+severity = "P0"
+verification = "machine"
+enforced_by = "input-cleanup"
+statement = "raw_mode restores terminal settings when the body raises."
+
+[[invariant]]
+id = "templates-strict"
+steward = "templates"
+severity = "P0"
+verification = "machine"
+enforced_by = "templates"
+statement = "Bundled and example .kida files compile with validate_calls."
+
+[[invariant]]
+id = "scaffold-verify"
+steward = "scaffold"
+severity = "P0"
+verification = "machine"
+enforced_by = "scaffold-verify"
+statement = "A freshly scaffolded project passes milo verify."
+
+[[invariant]]
+id = "testing-saga"
+steward = "testing"
+severity = "P1"
+verification = "machine"
+enforced_by = "testing-helpers"
+statement = "assert_saga fails if the saga stops before the expected steps."
+
+[[invariant]]
+id = "tests-gil"
+steward = "tests"
+severity = "P0"
+verification = "machine"
+enforced_by = "gil-tests"
+statement = "The suite runs with PYTHON_GIL=0."
+
+[[invariant]]
+id = "docs-snippets"
+steward = "docs"
+severity = "P1"
+verification = "machine"
+enforced_by = "docs-snippets"
+statement = "Tagged docs snippets are checked."
+
+[[invariant]]
+id = "examples-index"
+steward = "examples"
+severity = "P1"
+verification = "machine"
+enforced_by = "example-index"
+statement = "Every example is referenced from the root README."
+
+[[invariant]]
+id = "site-claims"
+steward = "site"
+severity = "P1"
+verification = "machine"
+enforced_by = "public-claims"
+statement = "Public-claim evidence paths exist."
+
+[[invariant]]
+id = "benchmarks-evidence"
+steward = "benchmarks"
+severity = "P1"
+verification = "none"
+statement = "Performance claims name workload, Python build, GIL state, and baseline."

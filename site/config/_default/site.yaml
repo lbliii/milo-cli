@@ -2,7 +2,7 @@ site:
   title: "Milo"
   baseurl: ""
   logo_text: "ᗣᗣ"
-  description: "Build CLIs that humans and AI agents both use natively"
+  description: "One typed Python function becomes a CLI command, MCP tool, and llms.txt entry"
   language: "en"
 
 template_engine: kida

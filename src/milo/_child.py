@@ -9,7 +9,13 @@ import threading
 import time
 from typing import Any
 
-from milo._jsonrpc import MCP_PROTOCOL_VERSION_META_KEY, MCP_VERSION, UNSUPPORTED_PROTOCOL_VERSION
+from milo._jsonrpc import (
+    MCP_PROTOCOL_VERSION_META_KEY,
+    MCP_VERSION,
+    UNSUPPORTED_PROTOCOL_VERSION,
+    _client_progress_token,
+    _write_notification,
+)
 
 
 def _gateway_client_capabilities() -> dict[str, Any]:
@@ -179,8 +185,19 @@ class ChildProcess:
             request_params = params
             if self._stateless_protocol_version is not None:
                 request_params = dict(params)
-                request_params.setdefault("_meta", _client_meta(self._stateless_protocol_version))
-            response = self._send_request(method, request_params, timeout=timeout)
+                incoming = request_params.get("_meta")
+                meta = dict(_client_meta(self._stateless_protocol_version))
+                if isinstance(incoming, dict):
+                    # Caller keys win, including a progress token of 0.
+                    meta.update(incoming)
+                request_params["_meta"] = meta
+            progress_token = _client_progress_token(request_params)
+            response = self._send_request(
+                method,
+                request_params,
+                timeout=timeout,
+                progress_token=progress_token,
+            )
             self._last_use = time.monotonic()
 
             if "error" in response:
@@ -195,6 +212,7 @@ class ChildProcess:
         params: dict[str, Any],
         *,
         timeout: float | None = None,
+        progress_token: str | int | None = None,
     ) -> dict[str, Any]:
         self._request_id += 1
         req_id = self._request_id
@@ -206,7 +224,7 @@ class ChildProcess:
         }
         self._write_line(json.dumps(request))
         effective_timeout = timeout if timeout is not None else self.request_timeout
-        return self._read_response(req_id, timeout=effective_timeout)
+        return self._read_response(req_id, timeout=effective_timeout, progress_token=progress_token)
 
     def _record_error_response(self, response: dict[str, Any]) -> None:
         error = response.get("error", {})
@@ -257,7 +275,13 @@ class ChildProcess:
         self._proc.stdin.write(line + "\n")
         self._proc.stdin.flush()
 
-    def _read_response(self, req_id: int, *, timeout: float | None = None) -> dict[str, Any]:
+    def _read_response(
+        self,
+        req_id: int,
+        *,
+        timeout: float | None = None,
+        progress_token: str | int | None = None,
+    ) -> dict[str, Any]:
         """Read frames until the response matching *req_id* arrives."""
         effective_timeout = timeout if timeout is not None else self.request_timeout
         deadline = time.monotonic() + effective_timeout
@@ -286,12 +310,36 @@ class ChildProcess:
                     }
                 }
 
-            # Notifications have no id and may be interleaved with streaming tool
-            # results. They are intentionally ignored by the gateway transport.
+            # Notifications have no id and may be interleaved with the response.
+            # Only progress for a request that carried a client token is relayed,
+            # and the relayed token is that client token (integer 0 included).
+            # A missing token is not replaced with a tool name.
             if "id" not in response:
+                self._relay_progress(response, progress_token)
                 continue
             if response.get("id") == req_id:
                 return response
+
+    def _relay_progress(self, message: dict[str, Any], progress_token: str | int | None) -> None:
+        """Relay one child progress notification to the gateway's client.
+
+        Runs on the ``send_call`` caller while this child's lock is held.
+        The gateway stdin loop remains the protocol writer; this adds no
+        shared mutable state. Notifications are dropped when the caller did
+        not send a progress token, so a child tool-name token cannot leak.
+        """
+        if (
+            progress_token is None
+            or not isinstance(message, dict)
+            or message.get("method") != "notifications/progress"
+        ):
+            return
+        params = message.get("params")
+        if not isinstance(params, dict):
+            return
+        relayed = dict(params)
+        relayed["progressToken"] = progress_token
+        _write_notification("notifications/progress", relayed)
 
     def _transport_error(self, reason: str, message: str) -> dict[str, Any]:
         return {

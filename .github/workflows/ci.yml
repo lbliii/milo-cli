@@ -14,6 +14,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  preflight:
+    name: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: Ruff lint
+        run: uv run ruff check src/ tests/ benchmarks/ showcase/waypoint/
+
+      - name: Ruff format
+        run: uv run ruff format src/ tests/ benchmarks/ showcase/waypoint/ --check
+
+      - name: Template compile
+        run: uv run python scripts/check_templates.py
+
+      - name: Import boundaries
+        run: uv run python scripts/check_dependency_imports.py
+
+      - name: Internal-import ratchet
+        run: uv run python scripts/check_internal_imports.py
+
+      - name: Ty
+        run: uv run ty check src/milo/
+
   lint:
     name: Lint & Format
     runs-on: ubuntu-latest
@@ -80,6 +113,7 @@ jobs:
 
   test:
     name: Test (Python ${{ matrix.python-version }}, GIL ${{ matrix.gil-label }}, ${{ matrix.os }})
+    needs: preflight
     runs-on: ${{ matrix.os }}
     permissions:
       pull-requests: write
@@ -160,6 +194,7 @@ jobs:
   # Weekly / manual: full test pass with verbose coverage (mirrors kida slow-tests pattern)
   slow-tests:
     name: Full Test Suite
+    needs: preflight
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30

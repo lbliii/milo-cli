@@ -1,3 +1,30 @@
+## 0.4.4 — 2026-12-10
+
+### Changed
+
+- Milo now supports Kida 0.13 while retaining compatibility with Kida 0.11
+  and 0.12.
+- PyPI Trusted Publishing keeps ``PYTHON_GIL=0`` on free-threaded build jobs
+  only, never on the ``pypa/gh-action-pypi-publish`` upload job.
+- README, package description, and the documentation site now center Milo on
+  one typed Python function that projects to a CLI command, an MCP tool, and
+  an llms.txt entry.
+- Developer agent maps are generated from the steward manifest.
+  CLI, MCP, and schema behavior is unchanged.
+
+### Fixed
+
+- MCP `notifications/progress` now echoes the client's `_meta.progressToken` and is omitted when the client did not request progress. The previous token was the tool name, which clients could not correlate. Found while designing Sunwell's stdio MCP server ([lbliii/sunwell#9](https://github.com/lbliii/sunwell/issues/9)).
+
+
+
+## 0.4.3 — 2026-07-13
+
+### Changed
+
+- Widened Milo's sole runtime dependency to `kida-templates>=0.11.0,<0.13.0` after revalidating its CLI, MCP, templates, examples, and free-threaded suite on Kida 0.12. This unblocks downstream frameworks adopting Kida's typed block metadata without dropping Kida 0.11 compatibility.
+
+
 ## 0.4.2 — 2026-07-08
 
 ### Added
