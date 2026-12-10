@@ -27,16 +27,6 @@
       "count": 1
     },
     {
-      "path": "src/milo/_cli_help.py",
-      "symbol": "milo._command_defs.CommandDef",
-      "count": 1
-    },
-    {
-      "path": "src/milo/_cli_help.py",
-      "symbol": "milo._command_defs.LazyCommandDef",
-      "count": 1
-    },
-    {
       "path": "src/milo/_mcp_router.py",
       "symbol": "milo._jsonrpc.MCP_PROTOCOL_VERSION_META_KEY",
       "count": 1
@@ -64,11 +54,6 @@
     {
       "path": "src/milo/_scaffold/default/tests/test_app.py",
       "symbol": "milo.mcp._list_tools",
-      "count": 1
-    },
-    {
-      "path": "src/milo/app.py",
-      "symbol": "milo._cells.cell_truncate",
       "count": 1
     },
     {
@@ -114,61 +99,6 @@
     {
       "path": "src/milo/commands.py",
       "symbol": "milo._cli_help.generate_help_all",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.CommandDef",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.CommandSurface",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.GlobalOption",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.InvokeResult",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.LazyCommandDef",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.LazyImportError",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.PromptDef",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.ResourceDef",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs.RootOptionSpec",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs._is_context_param",
-      "count": 1
-    },
-    {
-      "path": "src/milo/commands.py",
-      "symbol": "milo._command_defs._make_command_def",
       "count": 1
     },
     {
@@ -247,21 +177,6 @@
       "count": 2
     },
     {
-      "path": "src/milo/groups.py",
-      "symbol": "milo._command_defs.CommandSurface",
-      "count": 1
-    },
-    {
-      "path": "src/milo/groups.py",
-      "symbol": "milo.commands._make_command_def",
-      "count": 1
-    },
-    {
-      "path": "src/milo/mcp.py",
-      "symbol": "milo._command_defs.LazyImportError",
-      "count": 1
-    },
-    {
       "path": "src/milo/mcp.py",
       "symbol": "milo._jsonrpc.MCP_VERSION",
       "count": 1
@@ -327,98 +242,8 @@
       "count": 1
     },
     {
-      "path": "src/milo/output.py",
-      "symbol": "milo._cells.cell_ljust",
-      "count": 2
-    },
-    {
-      "path": "src/milo/output.py",
-      "symbol": "milo._cells.cell_width",
-      "count": 2
-    },
-    {
       "path": "src/milo/registry.py",
       "symbol": "milo._compat.data_dir",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.bottom_rule",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.cell_fill",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.cell_fit",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.cell_ljust",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.cell_meter",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.cell_rjust",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.cell_truncate",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.cell_width",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.divider_line",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.frame_line",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.max_cell_width",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.open_rule",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.open_rule_divider",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.open_rule_end",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.rail_line",
-      "count": 1
-    },
-    {
-      "path": "src/milo/templates/__init__.py",
-      "symbol": "milo._cells.rule_line",
       "count": 1
     },
     {

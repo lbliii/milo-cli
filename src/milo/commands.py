@@ -12,7 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, NoReturn, cast
 
-from milo._command_defs import (
+from milo.command_defs import (
     CommandDef,
     CommandSurface,
     GlobalOption,
@@ -22,8 +22,12 @@ from milo._command_defs import (
     PromptDef,
     ResourceDef,
     RootOptionSpec,
-    _is_context_param,
-    _make_command_def,
+)
+from milo.command_defs import (
+    is_context_param as _is_context_param,
+)
+from milo.command_defs import (
+    make_command_def as _make_command_def,
 )
 from milo.help import HelpRenderer, help_formatter_with_examples
 from milo.output import format_output, write_output

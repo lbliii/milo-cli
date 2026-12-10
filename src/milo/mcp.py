@@ -367,7 +367,7 @@ def _list_tools(cli: CLI, *, include_ui: bool = True) -> list[dict[str, Any]]:
     Includes outputSchema when return type annotations are available.
     Skips commands that fail to import with a warning.
     """
-    from milo._command_defs import LazyImportError
+    from milo.command_defs import LazyImportError
 
     tools = []
     for dotted_name, cmd in cli.walk_commands():

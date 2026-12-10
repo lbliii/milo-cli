@@ -69,7 +69,7 @@ def get_env(
 
     # Register theme system when in terminal mode
     if kwargs.get("autoescape", "terminal") == "terminal":
-        from milo._cells import (
+        from milo.cells import (
             bottom_rule,
             cell_fill,
             cell_fit,

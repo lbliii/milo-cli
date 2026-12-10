@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from milo._command_defs import CommandDef, LazyCommandDef
+    from milo.command_defs import CommandDef, LazyCommandDef
     from milo.commands import CLI
     from milo.groups import Group
 
