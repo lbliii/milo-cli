@@ -12,13 +12,13 @@ from pathlib import Path
 from typing import Any
 
 from milo._compat import enable_vt_processing, watch_terminal_resize
-from milo._errors import AppError, ErrorCode, format_render_error
-from milo._types import Action, AppStatus, RenderTarget, ViewState
 from milo.cells import cell_truncate
+from milo.errors import AppError, ErrorCode, format_render_error
 from milo.flow import Flow, FlowState
 from milo.input._platform import is_tty
 from milo.input._reader import KeyReader
 from milo.state import Store
+from milo.types import Action, AppStatus, RenderTarget, ViewState
 
 
 class _TerminalRenderer:
