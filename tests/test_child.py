@@ -402,37 +402,10 @@ class TestGracefulKill:
         assert child._proc is None
 
 
-def test_child_module_alias_and_protocol_helpers_match_jsonrpc(capsys) -> None:
-    """Public and legacy imports are one module, and protocol copies stay aligned."""
+def test_child_module_alias() -> None:
+    """Public and legacy imports are one module."""
     import milo._child as legacy
     import milo.child as public
-    from milo._jsonrpc import (
-        MCP_PROTOCOL_VERSION_META_KEY,
-        MCP_VERSION,
-        UNSUPPORTED_PROTOCOL_VERSION,
-        _client_progress_token,
-        _write_notification,
-    )
 
     assert legacy is public
     assert legacy.ChildProcess is public.ChildProcess
-    assert public._MCP_VERSION == MCP_VERSION
-    assert public._UNSUPPORTED_PROTOCOL_VERSION == UNSUPPORTED_PROTOCOL_VERSION
-    assert public._MCP_PROTOCOL_VERSION_META_KEY == MCP_PROTOCOL_VERSION_META_KEY
-
-    samples = [
-        {},
-        {"_meta": {"progressToken": 0}},
-        {"_meta": {"progressToken": True}},
-        {"_meta": {"progressToken": "tok"}},
-        {"_meta": "nope"},
-    ]
-    for params in samples:
-        assert public._client_progress_token(params) == _client_progress_token(params)
-
-    payload = {"progressToken": 1, "progress": 0.5}
-    public._write_notification("notifications/progress", payload)
-    first = capsys.readouterr().out
-    _write_notification("notifications/progress", payload)
-    second = capsys.readouterr().out
-    assert first == second

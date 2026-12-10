@@ -27,17 +27,15 @@ from typing import Any
 from urllib.parse import quote
 
 from milo import __version__ as _server_version
-from milo._jsonrpc import MCP_VERSION as _MCP_VERSION
-from milo._jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
-from milo._jsonrpc import (
-    _client_progress_token,
-    _parse_request,
-    _stderr,
-    _write_error,
-    _write_result,
-)
-from milo._mcp_router import MethodNotFoundError, UnsupportedProtocolVersionError, dispatch
 from milo.child import ChildProcess
+from milo.jsonrpc import MCP_VERSION as _MCP_VERSION
+from milo.jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
+from milo.jsonrpc import client_progress_token as _client_progress_token
+from milo.jsonrpc import log_stderr as _stderr
+from milo.jsonrpc import parse_request as _parse_request
+from milo.jsonrpc import write_error as _write_error
+from milo.jsonrpc import write_result as _write_result
+from milo.mcp_router import MethodNotFoundError, UnsupportedProtocolVersionError, dispatch
 from milo.registry import list_clis
 
 _logger = logging.getLogger("milo.gateway")
@@ -251,10 +249,10 @@ def _idle_reaper(children: dict[str, ChildProcess]) -> None:
 
 
 def _classify_gateway_exception(exc: Exception) -> tuple[int, dict[str, Any] | None]:
-    from milo._errors import MiloError
+    from milo.errors import MiloError
 
     if isinstance(exc, MiloError):
-        from milo.mcp import _classify_exception
+        from milo.mcp import classify_exception as _classify_exception
 
         return _classify_exception(exc)
     if isinstance(exc, MethodNotFoundError):
@@ -310,7 +308,7 @@ def _discover_one_child(
     return cli_name, tools, resources, prompts
 
 
-def _discover_all(
+def discover_all(
     clis: dict[str, dict[str, Any]],
     children: dict[str, ChildProcess],
 ) -> GatewayState:
@@ -457,7 +455,7 @@ def _discover_all(
     )
 
 
-class _GatewayHandler:
+class GatewayHandler:
     """MCPHandler implementation for the gateway (proxy to children)."""
 
     def __init__(
@@ -478,7 +476,7 @@ class _GatewayHandler:
         ]
 
     def initialize(self, params: dict[str, Any]) -> dict[str, Any]:
-        from milo.mcp import _client_supports_ui
+        from milo.mcp import client_supports_ui as _client_supports_ui
 
         self._ui_enabled = _client_supports_ui(params)
         return {
@@ -520,7 +518,7 @@ class _GatewayHandler:
         uri = params.get("uri", "")
         is_gateway_ui = isinstance(uri, str) and uri.startswith("ui://milo-gateway/")
         if is_gateway_ui and not self._ui_enabled_for(params):
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_UNSUPPORTED,
@@ -546,7 +544,7 @@ class _GatewayHandler:
         """Use connection state, or per-request capabilities for stateless clients."""
         meta = params.get("_meta")
         if isinstance(meta, dict) and "io.modelcontextprotocol/clientCapabilities" in meta:
-            from milo.mcp import _client_supports_ui
+            from milo.mcp import client_supports_ui as _client_supports_ui
 
             return _client_supports_ui(params)
         return self._ui_enabled
@@ -623,7 +621,7 @@ def _proxy_resource(
     is_ui = isinstance(uri, str) and uri.startswith("ui://milo-gateway/")
     if uri not in resource_routing:
         if is_ui:
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_RESOURCE_NOT_FOUND,
@@ -640,7 +638,7 @@ def _proxy_resource(
     child = children.get(cli_name)
     if not child:
         if is_ui:
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_RESOURCE_READ,
@@ -663,7 +661,7 @@ def _proxy_resource(
     except Exception as exc:
         if not is_ui:
             raise
-        from milo._errors import ErrorCode, MCPAppError
+        from milo.errors import ErrorCode, MCPAppError
 
         raise MCPAppError(
             ErrorCode.UI_RESOURCE_READ,
@@ -678,7 +676,7 @@ def _proxy_resource(
         ) from exc
     error = result.get("error")
     if is_ui and isinstance(error, dict):
-        from milo._errors import ErrorCode, MCPAppError
+        from milo.errors import ErrorCode, MCPAppError
 
         child_data = error.get("data")
         reason = (
@@ -748,6 +746,10 @@ def _with_client_progress(
     forwarded = dict(child_params)
     forwarded["_meta"] = {"progressToken": token}
     return forwarded
+
+
+_GatewayHandler = GatewayHandler
+_discover_all = discover_all
 
 
 if __name__ == "__main__":

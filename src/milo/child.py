@@ -8,42 +8,17 @@ from __future__ import annotations
 import contextlib
 import json
 import subprocess
-import sys
 import threading
 import time
 from typing import Any
 
-# Same protocol values and helpers as milo._jsonrpc. Kept here so the child
-# process does not import another package's private names.
-_MCP_VERSION = "2025-11-25"
-_UNSUPPORTED_PROTOCOL_VERSION = -32004
-_MCP_PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion"
+from milo.jsonrpc import MCP_PROTOCOL_VERSION_META_KEY as _MCP_PROTOCOL_VERSION_META_KEY
+from milo.jsonrpc import MCP_VERSION as _MCP_VERSION
+from milo.jsonrpc import UNSUPPORTED_PROTOCOL_VERSION as _UNSUPPORTED_PROTOCOL_VERSION
+from milo.jsonrpc import client_progress_token as _client_progress_token
+from milo.jsonrpc import write_notification as _write_notification
 
 __all__ = ["ChildProcess"]
-
-
-def _client_progress_token(params: dict[str, Any]) -> str | int | None:
-    """Return the client's MCP progress token, if this call asked for progress.
-
-    The token lives at ``params._meta.progressToken`` and must be a string or
-    integer. ``0`` is a valid token. Booleans are not integers here. A missing
-    or non-conforming token means the server must not emit
-    ``notifications/progress``.
-    """
-    meta = params.get("_meta")
-    if not isinstance(meta, dict):
-        return None
-    token = meta.get("progressToken")
-    if isinstance(token, bool) or not isinstance(token, (str, int)):
-        return None
-    return token
-
-
-def _write_notification(method: str, params: dict[str, Any]) -> None:
-    """Write a JSON-RPC notification (no id field, no response expected)."""
-    notification = {"jsonrpc": "2.0", "method": method, "params": params}
-    sys.stdout.write(json.dumps(notification) + "\n")
-    sys.stdout.flush()
 
 
 def _gateway_client_capabilities() -> dict[str, Any]:

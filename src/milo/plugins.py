@@ -6,8 +6,8 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-from milo._errors import ErrorCode, PluginError
-from milo._types import Action
+from milo.errors import ErrorCode, PluginError
+from milo.types import Action
 
 
 class HookRegistry:

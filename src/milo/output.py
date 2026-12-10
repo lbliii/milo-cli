@@ -45,7 +45,7 @@ def _format_plain(data: Any) -> str:
         return "\n".join(lines)
     if isinstance(data, dict):
         lines = []
-        from milo._cells import cell_ljust, cell_width
+        from milo.cells import cell_ljust, cell_width
 
         max_key = max((cell_width(k) for k in data), default=0)
         for k, v in data.items():
@@ -78,7 +78,7 @@ def _format_table(data: Any) -> str:
         return tmpl.render(data=rows, headers=headers or [])
     except ImportError:
         # Fallback: simple column alignment
-        from milo._cells import cell_ljust, cell_width
+        from milo.cells import cell_ljust, cell_width
 
         all_rows = [headers, *rows] if headers else rows
         widths = [max(cell_width(cell) for cell in col) for col in zip(*all_rows, strict=False)]

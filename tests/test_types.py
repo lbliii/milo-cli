@@ -1,10 +1,10 @@
-"""Tests for _types.py — frozen dataclasses and enums."""
+"""Tests for milo.types — frozen dataclasses and enums."""
 
 from __future__ import annotations
 
 import pytest
 
-from milo._types import (
+from milo.types import (
     BUILTIN_ACTIONS,
     Action,
     AppStatus,
