@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import io
 
-from milo._cells import cell_fit, cell_width, frame_line
+from milo.cells import cell_fit, cell_width, frame_line
 from milo.templates import get_env
 
 # ---------------------------------------------------------------------------

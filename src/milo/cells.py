@@ -3,12 +3,34 @@
 Python string length counts code points, but terminals lay text out in display
 cells. Box drawing, CJK characters, combining marks, and ANSI escapes all make
 ``len(text)`` the wrong primitive for fixed-width terminal UI.
+
+Import these helpers from :mod:`milo.cells`.
 """
 
 from __future__ import annotations
 
 import re
 import unicodedata
+
+__all__ = [
+    "bottom_rule",
+    "cell_fill",
+    "cell_fit",
+    "cell_ljust",
+    "cell_meter",
+    "cell_rjust",
+    "cell_truncate",
+    "cell_width",
+    "divider_line",
+    "frame_line",
+    "max_cell_width",
+    "open_rule",
+    "open_rule_divider",
+    "open_rule_end",
+    "rail_line",
+    "rule_line",
+    "strip_ansi",
+]
 
 _ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 

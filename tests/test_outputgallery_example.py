@@ -8,7 +8,7 @@ import sys
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
-from milo._cells import cell_width
+from milo.cells import cell_width
 
 
 def _load_outputgallery():

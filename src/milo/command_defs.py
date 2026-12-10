@@ -1,4 +1,10 @@
-"""Command definition types and helpers."""
+"""Public command records and the helpers that build them.
+
+:class:`CommandDef` and :class:`LazyCommandDef` are the command records
+``milo.commands`` re-exports. :func:`make_command_def` builds a record from a
+handler, and :func:`is_context_param` reports whether a parameter should
+receive the CLI context.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +17,20 @@ from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
     from milo.mcp_apps import MCPAppToolMeta
+
+__all__ = [
+    "CommandDef",
+    "CommandSurface",
+    "GlobalOption",
+    "InvokeResult",
+    "LazyCommandDef",
+    "LazyImportError",
+    "PromptDef",
+    "ResourceDef",
+    "RootOptionSpec",
+    "is_context_param",
+    "make_command_def",
+]
 
 CommandSurface = Literal["cli", "mcp", "llms"]
 _VALID_COMMAND_SURFACES = frozenset({"cli", "mcp", "llms"})
@@ -253,7 +273,7 @@ class LazyImportError(Exception):
         super().__init__(f"Command {command_name!r} failed to import from {import_path!r}: {cause}")
 
 
-def _make_command_def(
+def make_command_def(
     name: str,
     func: Callable,
     *,
@@ -294,8 +314,8 @@ def _make_command_def(
     )
 
 
-def _is_context_param(param: inspect.Parameter) -> bool:
-    """Check if a parameter is a Context injection point."""
+def is_context_param(param: inspect.Parameter) -> bool:
+    """Return whether *param* is a Context injection point."""
     from milo.context import Context as _MiloContext
 
     annotation = param.annotation
@@ -307,3 +327,8 @@ def _is_context_param(param: inspect.Parameter) -> bool:
     if isinstance(annotation, str):
         return annotation in ("Context", "milo.context.Context")
     return False
+
+
+# Historical names. Same objects as the public functions.
+_make_command_def = make_command_def
+_is_context_param = is_context_param

@@ -89,7 +89,7 @@ class TestFormatOutput:
         assert "Alice" in out
 
     def test_plain_dict_aligns_wide_keys_by_display_cells(self):
-        from milo._cells import cell_width
+        from milo.cells import cell_width
 
         out = format_output({"界": "wide", "aa": "ascii"})
         lines = out.splitlines()
@@ -135,7 +135,7 @@ class TestFormatOutput:
         monkeypatch.setattr(builtins, "__import__", fake_import)
         out = _format_table([{"glyph": "界", "value": "wide"}, {"glyph": "aa", "value": "ascii"}])
         lines = out.splitlines()
-        from milo._cells import cell_width
+        from milo.cells import cell_width
 
         assert cell_width(lines[2].split("wide")[0]) == cell_width(lines[3].split("ascii")[0])
 
@@ -980,7 +980,7 @@ class TestContextInjectionTypeCheck:
         """milo.context.Context is recognized as a context parameter."""
         import inspect
 
-        from milo._command_defs import _is_context_param
+        from milo.command_defs import is_context_param as _is_context_param
         from milo.context import Context
 
         param = inspect.Parameter(
@@ -992,7 +992,7 @@ class TestContextInjectionTypeCheck:
         """A class named Context from another module is NOT injected."""
         import inspect
 
-        from milo._command_defs import _is_context_param
+        from milo.command_defs import is_context_param as _is_context_param
 
         class Context:
             """A foreign class that happens to be named Context."""
