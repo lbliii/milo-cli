@@ -108,7 +108,7 @@ class MCPAppResourceDef:
             raise ValueError(f"MCP Apps resources must use {MCP_APPS_MIME_TYPE!r}")
 
 
-def _resource_meta_to_protocol(meta: MCPAppResourceMeta) -> dict[str, Any]:
+def resource_meta_to_protocol(meta: MCPAppResourceMeta) -> dict[str, Any]:
     """Serialize immutable resource metadata with stable MCP field names."""
     ui: dict[str, Any] = {}
     if meta.csp is not None:
@@ -142,7 +142,7 @@ def _resource_meta_to_protocol(meta: MCPAppResourceMeta) -> dict[str, Any]:
     return {"ui": ui} if ui else {}
 
 
-def _tool_meta_to_protocol(meta: MCPAppToolMeta) -> dict[str, Any]:
+def tool_meta_to_protocol(meta: MCPAppToolMeta) -> dict[str, Any]:
     """Serialize a tool-to-resource link using the stable nested shape."""
     return {
         "ui": {
@@ -150,3 +150,7 @@ def _tool_meta_to_protocol(meta: MCPAppToolMeta) -> dict[str, Any]:
             "visibility": list(meta.visibility),
         }
     }
+
+
+_resource_meta_to_protocol = resource_meta_to_protocol
+_tool_meta_to_protocol = tool_meta_to_protocol

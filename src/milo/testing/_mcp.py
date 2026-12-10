@@ -1,13 +1,13 @@
-"""MCP test client — synchronous wrapper around milo.mcp internals."""
+"""MCP test client — synchronous wrapper around a CLI's MCP surface."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
 
-from milo._mcp_router import dispatch
 from milo.commands import CLI
-from milo.mcp import _call_tool, _CLIHandler
+from milo.mcp import CLIHandler, call_tool
+from milo.mcp_router import dispatch
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +36,7 @@ class MCPClient:
 
     def __init__(self, cli: CLI) -> None:
         self._cli = cli
-        self._handler = _CLIHandler(cli)
+        self._handler = CLIHandler(cli)
 
     def initialize(self, params: dict[str, Any] | None = None) -> dict[str, Any]:
         """Send ``initialize`` and return the server info dict."""
@@ -61,7 +61,7 @@ class MCPClient:
 
     def call(self, tool_name: str, **arguments: Any) -> CallResult:
         """Invoke a tool by name and return a CallResult."""
-        raw = _call_tool(self._cli, {"name": tool_name, "arguments": arguments})
+        raw = call_tool(self._cli, {"name": tool_name, "arguments": arguments})
         content = raw.get("content", [])
         text = content[0]["text"] if content else ""
         return CallResult(
