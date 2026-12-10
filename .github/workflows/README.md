@@ -109,6 +109,8 @@ and `verify.py`.
   user-visible pull requests.
 - [`downstream-chirp.yml`](downstream-chirp.yml) demonstrates an isolated,
   exact-version downstream canary.
+- [`downstream-furatena.yml`](downstream-furatena.yml) runs parked Furatena's
+  milo-facing tests on Kida 0.12.0 as an advisory check (`continue-on-error`).
 - [`pages.yml`](pages.yml) builds the public documentation site from source.
 
 These files are the executable source of truth. Update this page when their
