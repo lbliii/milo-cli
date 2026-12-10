@@ -1,3 +1,16 @@
+## 0.4.4 — 2026-12-10
+
+### Changed
+
+- Milo now supports Kida 0.13 while retaining compatibility with Kida 0.11
+  and 0.12.
+- PyPI Trusted Publishing keeps ``PYTHON_GIL=0`` on free-threaded build jobs
+  only, never on the ``pypa/gh-action-pypi-publish`` upload job.
+- README, package description, and the documentation site now center Milo on
+  one typed Python function that projects to a CLI command, an MCP tool, and
+  an llms.txt entry.
+
+
 ## 0.4.3 — 2026-07-13
 
 ### Changed
