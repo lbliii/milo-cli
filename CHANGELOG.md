@@ -9,6 +9,13 @@
 - README, package description, and the documentation site now center Milo on
   one typed Python function that projects to a CLI command, an MCP tool, and
   an llms.txt entry.
+- Developer agent maps are generated from the steward manifest.
+  CLI, MCP, and schema behavior is unchanged.
+
+### Fixed
+
+- MCP `notifications/progress` now echoes the client's `_meta.progressToken` and is omitted when the client did not request progress. The previous token was the tool name, which clients could not correlate. Found while designing Sunwell's stdio MCP server ([lbliii/sunwell#9](https://github.com/lbliii/sunwell/issues/9)).
+
 
 
 ## 0.4.3 — 2026-07-13
