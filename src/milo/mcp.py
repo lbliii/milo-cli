@@ -498,6 +498,22 @@ def _output_schema(cmd: CommandDef | LazyCommandDef) -> dict[str, Any] | None:
     return return_to_schema(cmd.handler)
 
 
+def _client_progress_token(params: dict[str, Any]) -> str | int | None:
+    """Return the client's MCP progress token, if this call asked for progress.
+
+    The token lives at ``params._meta.progressToken`` and is a string or
+    number. A missing or non-conforming token means the server must not
+    emit ``notifications/progress``.
+    """
+    meta = params.get("_meta")
+    if not isinstance(meta, dict):
+        return None
+    token = meta.get("progressToken")
+    if isinstance(token, bool) or not isinstance(token, (str, int)):
+        return None
+    return token
+
+
 def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
     """Handle tools/call by dispatching to the command handler.
 
@@ -506,10 +522,14 @@ def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
 
     If the handler returns a generator yielding Progress objects, each
     Progress is emitted as a ``notifications/progress`` JSON-RPC
-    notification before the final result is returned.
+    notification before the final result is returned. The notification's
+    ``progressToken`` is the token the client sent in ``params._meta``.
+    Progress is not emitted when the client did not ask for it: the MCP
+    spec requires the server to echo that token, not to invent one.
     """
     tool_name = params.get("name", "")
     arguments = params.get("arguments", {})
+    progress_token = _client_progress_token(params)
 
     try:
         _ensure_public_tool(cli, tool_name)
@@ -523,11 +543,11 @@ def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
             try:
                 while True:
                     value = next(result)
-                    if isinstance(value, Progress):
+                    if isinstance(value, Progress) and progress_token is not None:
                         _write_notification(
                             "notifications/progress",
                             {
-                                "progressToken": tool_name,
+                                "progressToken": progress_token,
                                 "progress": value.step,
                                 "total": value.total or None,
                                 "message": value.status,

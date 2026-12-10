@@ -1360,23 +1360,71 @@ class TestMCPStreaming:
             yield Progress(status="Deploying", step=1, total=2)
             return f"Deployed to {env}"
 
-        # Capture stdout to see progress notifications
+        # Without a client progress token, progress stays on the server.
         captured = io.StringIO()
         with patch("sys.stdout", captured):
             result = _call_tool(cli, {"name": "deploy", "arguments": {"env": "prod"}})
 
-        # Final result should be correct
         assert result["content"][0]["text"] == "Deployed to prod"
         assert "isError" not in result
+        assert captured.getvalue() == ""
 
-        # Progress notifications should have been written
-        lines = captured.getvalue().strip().split("\n")
-        notifications = [json.loads(line) for line in lines]
-        assert len(notifications) == 2
-        assert notifications[0]["method"] == "notifications/progress"
+    def test_streaming_progress_echoes_client_token(self):
+        from milo.streaming import Progress
+
+        cli = CLI(name="test")
+
+        @cli.command("deploy", description="Deploy")
+        def deploy(env: str = "dev"):
+            yield Progress(status="Starting", step=0, total=2)
+            yield Progress(status="Deploying", step=1, total=2)
+            return f"Deployed to {env}"
+
+        captured = io.StringIO()
+        with patch("sys.stdout", captured):
+            result = _call_tool(
+                cli,
+                {
+                    "name": "deploy",
+                    "arguments": {"env": "prod"},
+                    "_meta": {"progressToken": "call-9"},
+                },
+            )
+
+        assert result["content"][0]["text"] == "Deployed to prod"
+        assert "isError" not in result
+        notifications = [json.loads(line) for line in captured.getvalue().splitlines()]
+        assert [note["method"] for note in notifications] == [
+            "notifications/progress",
+            "notifications/progress",
+        ]
         assert notifications[0]["params"]["message"] == "Starting"
         assert notifications[1]["params"]["message"] == "Deploying"
         assert notifications[1]["params"]["progress"] == 1
+        assert [note["params"]["progressToken"] for note in notifications] == [
+            "call-9",
+            "call-9",
+        ]
+
+    def test_streaming_progress_ignores_non_token_values(self):
+        from milo.streaming import Progress
+
+        cli = CLI(name="test")
+
+        @cli.command("deploy", description="Deploy")
+        def deploy():
+            yield Progress(status="Starting", step=0, total=1)
+            return "done"
+
+        captured = io.StringIO()
+        with patch("sys.stdout", captured):
+            result = _call_tool(
+                cli,
+                {"name": "deploy", "arguments": {}, "_meta": {"progressToken": True}},
+            )
+
+        assert result["content"][0]["text"] == "done"
+        assert captured.getvalue() == ""
 
     def test_streaming_with_no_progress(self):
         cli = CLI(name="test")
