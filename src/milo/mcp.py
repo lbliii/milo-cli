@@ -249,7 +249,7 @@ def _classify_exception(exc: Exception) -> tuple[int, dict[str, Any] | None]:
     """
     import traceback as tb_mod
 
-    from milo._errors import MiloError
+    from milo.errors import MiloError
 
     if isinstance(exc, MiloError):
         code_val = exc.code.value
@@ -415,7 +415,7 @@ def _validate_ui_link(cli: CLI, tool_name: str, resource_uri: str) -> None:
     """Require every advertised tool UI link to resolve on this server."""
     if resource_uri in cli._ui_resources:
         return
-    from milo._errors import ErrorCode, MCPAppError
+    from milo.errors import ErrorCode, MCPAppError
 
     raise MCPAppError(
         ErrorCode.UI_RESOURCE_NOT_FOUND,
@@ -455,7 +455,7 @@ def _tool_is_hidden(
 
 def _ensure_public_tool(cli: CLI, tool_name: str) -> None:
     """Reject unknown or hidden tools before MCP dispatch resolves handlers."""
-    from milo._errors import ErrorCode, MiloError
+    from milo.errors import ErrorCode, MiloError
 
     command = cli.get_command(tool_name)
     hidden = command is not None and _tool_is_hidden(cli, tool_name, command)
@@ -577,7 +577,7 @@ def _tool_error_response(exc: Exception, tool_name: str, cli: CLI) -> dict[str, 
     agents see which argument was wrong, and the ``schema`` field points
     them at the tool's declared parameter schema for repair.
     """
-    from milo._errors import MiloError
+    from milo.errors import MiloError
 
     error_data: dict[str, Any] = {"tool": tool_name}
 
@@ -666,7 +666,7 @@ def _ui_resource_error(
     suggestion: str,
 ):
     """Build a structured MCP Apps boundary error without exposing internals."""
-    from milo._errors import ErrorCode, MCPAppError
+    from milo.errors import ErrorCode, MCPAppError
 
     return MCPAppError(
         ErrorCode[code_name],

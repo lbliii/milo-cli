@@ -173,7 +173,7 @@ def reference(ctx: Context = None) -> str:
 @cli.command("deploy", description="Deploy (will fail without config)")
 def deploy(env: str = "staging", ctx: Context = None) -> str:
     """Deploy to an environment — demonstrates error handling."""
-    from milo._errors import ConfigError, ErrorCode
+    from milo.errors import ConfigError, ErrorCode
 
     raise ConfigError(
         ErrorCode.CFG_MISSING,

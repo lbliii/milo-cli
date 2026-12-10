@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from milo._types import Key, SpecialKey
+from milo.types import Key, SpecialKey
 
 # Map escape sequences to Key objects
 ESCAPE_SEQUENCES: dict[str, Key] = {

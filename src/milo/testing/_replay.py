@@ -7,8 +7,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from milo._types import Action, ReducerResult
 from milo.testing._record import SessionRecording, load_recording, state_hash
+from milo.types import Action, ReducerResult
 
 
 def replay(
