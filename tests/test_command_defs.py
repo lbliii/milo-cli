@@ -7,7 +7,7 @@ import threading
 
 import pytest
 
-from milo.command_defs import (
+from milo._command_defs import (
     CommandDef,
     GlobalOption,
     InvokeResult,

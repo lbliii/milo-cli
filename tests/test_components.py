@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from milo.cells import cell_width
+from milo._cells import cell_width
 from milo.templates import get_env
 
 
