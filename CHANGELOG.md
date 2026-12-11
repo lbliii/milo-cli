@@ -1,3 +1,43 @@
+## 0.5.0 — 2026-12-11
+
+### Added
+
+- Add a dependency-free `CLI.asgi_app()` for modern MCP Streamable HTTP, an optional Uvicorn-backed `--mcp-http` mode, strict mirrored-header and Origin validation, bearer-token/RFC 9728 hooks, request-scoped SSE progress, HTTP verifier lanes, and free-threaded parallel tool-call proof. Legacy 2025-11-25 remains available over stdio. ([#106](https://github.com/lbliii/milo-cli/issues/106))
+- Add a released-version Pounce downstream canary (make pounce-canary) that pins exact Milo and Pounce releases on Python 3.14t with the GIL off and checks help, llms.txt, the config schema, self-printing commands, and Milo Store concurrency. ([#123](https://github.com/lbliii/milo-cli/issues/123))
+- Actions, keys, reducer results, and structured errors import from `milo.types` and `milo.errors`. The previous `milo._types` and `milo._errors` paths still return the same objects.
+- Display-cell helpers are now public in `milo.cells`, and command records
+  (`CommandDef`, `LazyCommandDef`, and the related types) are public in
+  `milo.command_defs`, along with `make_command_def` and `is_context_param`.
+  Existing `milo._cells` and `milo._command_defs` imports keep working.
+- `milo.compat`, `milo.scaffold`, and `milo.child` are the import paths for
+  platform helpers, project scaffolding, and the gateway child process.
+  `milo.input.is_tty` is public. The previous private modules still return the
+  same objects.
+
+### Changed
+
+- CI coverage comments are now posted as the Kida GitHub App using a short-lived,
+  repo-scoped token minted by actions/create-github-app-token; the Kida action is
+  pinned to a commit SHA and never receives the App private key.
+- Serve MCP 2026-07-28 alongside legacy 2025-11-25 over stdio, including stateless request metadata, modern result and cache fields, standard protocol errors, trace propagation, request-scoped MCP Apps negotiation, gateway fallback, verifier checks, and an explicit conformance matrix. ([#105](https://github.com/lbliii/milo-cli/issues/105))
+- Conform to the final MCP 2026-07-28 specification: client identity is optional, every modern result names the server in _meta, server/discover and resources/templates/list carry cache hints, missing request metadata over HTTP returns Invalid params, same-origin loopback pages pass DNS-rebinding checks, argument validation covers a bounded JSON Schema 2020-12 subset and rejects unsupported keywords and remote refs, and make mcp-conformance runs the official conformance suite. The release-candidate qualifier is gone. ([#144](https://github.com/lbliii/milo-cli/issues/144))
+- MCP transport helpers are public. JSON-RPC framing lives in `milo.jsonrpc`
+  (`parse_request`, `write_result`, `write_error`, `write_notification`,
+  `client_progress_token`, `log_stderr`, and the protocol constants). Method
+  dispatch lives in `milo.mcp_router` (`dispatch`, `MethodNotFoundError`,
+  `UnsupportedProtocolVersionError`). `milo.mcp` exports `CLIHandler`,
+  `call_tool`, `list_tools`, `client_supports_ui`, and `classify_exception`;
+  `milo.gateway` exports `GatewayHandler` and `discover_all`; `milo.mcp_apps`
+  exports `resource_meta_to_protocol` and `tool_meta_to_protocol`. The previous
+  private import paths still work.
+
+### Fixed
+
+- `--llms-txt` now includes schema-derived parameter descriptions in a readable
+  per-parameter list, keeping human discovery aligned with JSON Schema and MCP
+  `tools/list`. ([#124](https://github.com/lbliii/milo-cli/issues/124))
+
+
 ## 0.4.4 — 2026-12-10
 
 ### Changed
