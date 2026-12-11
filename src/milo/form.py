@@ -7,7 +7,8 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
-from milo._types import (
+from milo.input import is_tty
+from milo.types import (
     Action,
     FieldSpec,
     FieldState,
@@ -16,7 +17,13 @@ from milo._types import (
     Key,
     SpecialKey,
 )
-from milo.input._platform import is_tty
+
+__all__ = [
+    "form",
+    "form_reducer",
+    "form_schema",
+    "make_form_reducer",
+]
 
 
 def _make_initial_fields(specs: tuple[FieldSpec, ...]) -> tuple[FieldState, ...]:
@@ -27,7 +34,25 @@ def _make_initial_fields(specs: tuple[FieldSpec, ...]) -> tuple[FieldState, ...]
         if spec.field_type == FieldType.CONFIRM:
             default = spec.default if spec.default is not None else False
         elif spec.field_type == FieldType.SELECT:
-            default = spec.default if spec.default is not None else 0
+            if spec.default is not None:
+                default = spec.default
+                selected_index = (
+                    spec.choices.index(default)
+                    if isinstance(default, str) and default in spec.choices
+                    else 0
+                )
+            else:
+                default = spec.choices[0] if spec.choices else ""
+                selected_index = 0
+            fields.append(
+                FieldState(
+                    value=default,
+                    cursor=0,
+                    focused=(i == 0),
+                    selected_index=selected_index,
+                )
+            )
+            continue
         fields.append(
             FieldState(
                 value=default,
@@ -68,13 +93,22 @@ def form_reducer(state: FormState | None, action: Action) -> FormState:
     field = state.fields[idx]
     spec = state.specs[idx]
 
+    # Shift+Tab: move to previous field
+    if key.name == SpecialKey.TAB and key.shift:
+        if idx > 0:
+            fields = _replace_field(state.fields, idx, replace(field, focused=False))
+            prev_field = replace(state.fields[idx - 1], focused=True)
+            fields = _replace_field(fields, idx - 1, prev_field)
+            return replace(state, fields=fields, active_index=idx - 1)
+        return state
+
     # Tab / Enter: move to next field or submit
     if key.name == SpecialKey.TAB or key.name == SpecialKey.ENTER:
         if key.name == SpecialKey.ENTER and spec.field_type != FieldType.TEXT:
             pass  # Enter confirms select/confirm fields too
         # Validate current field
         if spec.validator:
-            ok, err = spec.validator(field.value)
+            ok, err = _run_validator(spec.validator, field.value)
             if not ok:
                 new_field = replace(field, error=err)
                 fields = _replace_field(state.fields, idx, new_field)
@@ -94,15 +128,6 @@ def form_reducer(state: FormState | None, action: Action) -> FormState:
             # Submit
             return replace(state, submitted=True)
 
-    # Shift+Tab: move to previous field
-    if key.name == SpecialKey.TAB and key.shift:
-        if idx > 0:
-            fields = _replace_field(state.fields, idx, replace(field, focused=False))
-            prev_field = replace(state.fields[idx - 1], focused=True)
-            fields = _replace_field(fields, idx - 1, prev_field)
-            return replace(state, fields=fields, active_index=idx - 1)
-        return state
-
     # Field-type specific handling
     match spec.field_type:
         case FieldType.TEXT | FieldType.PASSWORD:
@@ -121,35 +146,48 @@ def form_reducer(state: FormState | None, action: Action) -> FormState:
     return state
 
 
+def _run_validator(validator: Callable[[Any], Any], value: Any) -> tuple[bool, str]:
+    result = validator(value)
+    if isinstance(result, tuple) and len(result) == 2:
+        ok, error = result
+        return bool(ok), "" if error is None else str(error)
+    if result is None:
+        return True, ""
+    if isinstance(result, str):
+        return False, result
+    return bool(result), "" if result else "Invalid value"
+
+
 def _handle_text_key(field: FieldState, key: Key) -> FieldState:
     """Handle keypress for text/password fields."""
     value = str(field.value)
     cursor = field.cursor
 
-    if key.name == SpecialKey.BACKSPACE:
-        if cursor > 0:
-            value = value[: cursor - 1] + value[cursor:]
-            cursor -= 1
-        else:
+    match key:
+        case Key(name=SpecialKey.BACKSPACE):
+            if cursor > 0:
+                value = value[: cursor - 1] + value[cursor:]
+                cursor -= 1
+            else:
+                return field
+        case Key(name=SpecialKey.DELETE):
+            if cursor < len(value):
+                value = value[:cursor] + value[cursor + 1 :]
+            else:
+                return field
+        case Key(name=SpecialKey.LEFT):
+            cursor = max(0, cursor - 1)
+        case Key(name=SpecialKey.RIGHT):
+            cursor = min(len(value), cursor + 1)
+        case Key(name=SpecialKey.HOME):
+            cursor = 0
+        case Key(name=SpecialKey.END):
+            cursor = len(value)
+        case Key(char=c) if c and c.isprintable() and not key.ctrl and not key.alt:
+            value = value[:cursor] + c + value[cursor:]
+            cursor += 1
+        case _:
             return field
-    elif key.name == SpecialKey.DELETE:
-        if cursor < len(value):
-            value = value[:cursor] + value[cursor + 1 :]
-        else:
-            return field
-    elif key.name == SpecialKey.LEFT:
-        cursor = max(0, cursor - 1)
-    elif key.name == SpecialKey.RIGHT:
-        cursor = min(len(value), cursor + 1)
-    elif key.name == SpecialKey.HOME:
-        cursor = 0
-    elif key.name == SpecialKey.END:
-        cursor = len(value)
-    elif key.char and key.char.isprintable() and not key.ctrl and not key.alt:
-        value = value[:cursor] + key.char + value[cursor:]
-        cursor += 1
-    else:
-        return field
 
     return replace(field, value=value, cursor=cursor, error="")
 
@@ -171,13 +209,15 @@ def _handle_select_key(field: FieldState, key: Key, spec: FieldSpec) -> FieldSta
 
 def _handle_confirm_key(field: FieldState, key: Key) -> FieldState:
     """Handle keypress for confirm fields."""
-    if key.char in ("y", "Y"):
-        return replace(field, value=True)
-    elif key.char in ("n", "N"):
-        return replace(field, value=False)
-    elif key.name in (SpecialKey.LEFT, SpecialKey.RIGHT):
-        return replace(field, value=not field.value)
-    return field
+    match key:
+        case Key(char="y" | "Y"):
+            return replace(field, value=True)
+        case Key(char="n" | "N"):
+            return replace(field, value=False)
+        case Key(name=SpecialKey.LEFT | SpecialKey.RIGHT):
+            return replace(field, value=not field.value)
+        case _:
+            return field
 
 
 def _replace_field(
@@ -199,7 +239,7 @@ def make_form_reducer(*specs: FieldSpec, navigate_on_submit: bool = False) -> Ca
     is submitted — useful in flows where the next screen should appear
     automatically after form completion.
     """
-    from milo._types import Put, ReducerResult
+    from milo.types import Put, ReducerResult
 
     initial = FormState(
         fields=_make_initial_fields(specs),
@@ -221,16 +261,34 @@ def make_form_reducer(*specs: FieldSpec, navigate_on_submit: bool = False) -> Ca
     return reducer
 
 
+_NON_TTY_DEFAULT_TIMEOUT = 30
+_UNSET: Any = object()
+
+
 def form(
     *specs: FieldSpec,
     env: Any = None,
+    timeout: float | None | Any = _UNSET,
 ) -> dict[str, Any]:
     """Run an interactive form, return field values.
 
     Falls back to input() if not a TTY.
+
+    Args:
+        timeout: Maximum seconds to wait for input. Omit (or leave as default)
+            for no limit in TTY sessions; non-TTY sessions default to 30 s to
+            prevent CI pipelines from hanging indefinitely. Pass ``None``
+            explicitly to disable the non-TTY timeout.
+
+    Raises:
+        TimeoutError: If the timeout expires before the form is submitted.
     """
     if not is_tty():
-        return _form_fallback(specs)
+        if timeout is _UNSET:
+            effective_timeout: float | None = _NON_TTY_DEFAULT_TIMEOUT
+        else:
+            effective_timeout = timeout
+        return _form_fallback(specs, timeout=effective_timeout)
 
     from milo.app import App
 
@@ -255,24 +313,111 @@ def form(
     return {spec.name: field.value for spec, field in zip(specs, final.fields, strict=False)}
 
 
-def _form_fallback(specs: tuple[FieldSpec, ...] | tuple) -> dict[str, Any]:
-    """Non-TTY fallback using input()."""
-    values: dict[str, Any] = {}
+_FIELD_TYPE_TO_JSON: dict[FieldType, str] = {
+    FieldType.TEXT: "string",
+    FieldType.PASSWORD: "string",
+    FieldType.SELECT: "string",
+    FieldType.CONFIRM: "boolean",
+}
+
+
+def form_schema(*specs: FieldSpec) -> dict[str, Any]:
+    """Return a JSON Schema describing an interactive form.
+
+    Mirrors :func:`milo.schema.function_to_schema` output shape so agents
+    can introspect form structure without running the TUI. A field is
+    ``required`` when its :class:`FieldSpec` carries no ``default``.
+
+    Args:
+        *specs: The same :class:`FieldSpec` values passed to :func:`form`.
+
+    Returns:
+        A dict with keys ``type`` (``"object"``), ``properties``, and
+        ``required`` (omitted when empty). SELECT fields include
+        ``enum`` from their choices. Non-empty ``label`` and
+        ``placeholder`` become ``title`` and ``description``.
+    """
+    properties: dict[str, Any] = {}
+    required: list[str] = []
+
     for spec in specs:
-        match spec.field_type:
-            case FieldType.CONFIRM:
-                raw = input(f"{spec.label} (y/n): ").strip().lower()
-                values[spec.name] = raw in ("y", "yes")
-            case FieldType.SELECT:
-                sys.stderr.write(f"{spec.label}:\n")
-                for i, choice in enumerate(spec.choices):
-                    sys.stderr.write(f"  {i + 1}. {choice}\n")
-                raw = input("Choice: ").strip()
-                try:
-                    idx = int(raw) - 1
-                    values[spec.name] = spec.choices[idx]
-                except ValueError, IndexError:
-                    values[spec.name] = spec.choices[0] if spec.choices else ""
-            case _:
-                values[spec.name] = input(f"{spec.label}: ").strip()
-    return values
+        prop: dict[str, Any] = {
+            "type": _FIELD_TYPE_TO_JSON.get(spec.field_type, "string"),
+        }
+        if spec.label:
+            prop["title"] = spec.label
+        if spec.placeholder:
+            prop["description"] = spec.placeholder
+        if spec.field_type is FieldType.SELECT and spec.choices:
+            prop["enum"] = list(spec.choices)
+        if spec.field_type is FieldType.PASSWORD:
+            prop["writeOnly"] = True
+
+        if spec.default is None:
+            required.append(spec.name)
+        else:
+            prop["default"] = spec.default
+
+        properties[spec.name] = prop
+
+    result: dict[str, Any] = {"type": "object", "properties": properties}
+    if required:
+        result["required"] = required
+    return result
+
+
+def _form_fallback(
+    specs: tuple[FieldSpec, ...] | tuple, *, timeout: float | None = None
+) -> dict[str, Any]:
+    """Non-TTY fallback using input().
+
+    Raises :class:`TimeoutError` if *timeout* seconds elapse before all
+    fields are collected.
+    """
+    import math
+    import signal
+
+    prev_handler = None
+    prev_alarm = 0
+    deadline_active = False
+
+    def _timeout_handler(signum: int, frame: Any) -> None:  # noqa: ARG001
+        raise TimeoutError(
+            f"Form input timed out after {timeout}s. "
+            "Pass timeout=None explicitly to disable the non-TTY timeout."
+        )
+
+    if timeout is not None and timeout > 0 and hasattr(signal, "SIGALRM"):
+        prev_handler = signal.getsignal(signal.SIGALRM)
+        prev_alarm = signal.alarm(0)
+        signal.signal(signal.SIGALRM, _timeout_handler)
+        signal.alarm(math.ceil(timeout))
+        deadline_active = True
+
+    try:
+        values: dict[str, Any] = {}
+        for spec in specs:
+            match spec.field_type:
+                case FieldType.CONFIRM:
+                    raw = input(f"{spec.label} (y/n): ").strip().lower()
+                    values[spec.name] = raw in ("y", "yes")
+                case FieldType.SELECT:
+                    sys.stderr.write(f"{spec.label}:\n")
+                    for i, choice in enumerate(spec.choices):
+                        sys.stderr.write(f"  {i + 1}. {choice}\n")
+                    raw = input("Choice: ").strip()
+                    try:
+                        idx = int(raw) - 1
+                        values[spec.name] = spec.choices[idx]
+                    except ValueError, IndexError:
+                        values[spec.name] = spec.choices[0] if spec.choices else ""
+                case _:
+                    values[spec.name] = input(f"{spec.label}: ").strip()
+        return values
+    finally:
+        if deadline_active:
+            signal.alarm(0)
+            if prev_handler is not None:
+                signal.signal(signal.SIGALRM, prev_handler)
+            if prev_alarm > 0:
+                signal.alarm(prev_alarm)

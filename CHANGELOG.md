@@ -1,6 +1,181 @@
+## 0.4.4 — 2026-12-10
+
+### Changed
+
+- Milo now supports Kida 0.13 while retaining compatibility with Kida 0.11
+  and 0.12.
+- PyPI Trusted Publishing keeps ``PYTHON_GIL=0`` on free-threaded build jobs
+  only, never on the ``pypa/gh-action-pypi-publish`` upload job.
+- README, package description, and the documentation site now center Milo on
+  one typed Python function that projects to a CLI command, an MCP tool, and
+  an llms.txt entry.
+- Developer agent maps are generated from the steward manifest.
+  CLI, MCP, and schema behavior is unchanged.
+
+### Fixed
+
+- MCP `notifications/progress` now echoes the client's `_meta.progressToken` and is omitted when the client did not request progress. The previous token was the tool name, which clients could not correlate. Found while designing Sunwell's stdio MCP server ([lbliii/sunwell#9](https://github.com/lbliii/sunwell/issues/9)).
+
+
+
+## 0.4.3 — 2026-07-13
+
+### Changed
+
+- Widened Milo's sole runtime dependency to `kida-templates>=0.11.0,<0.13.0` after revalidating its CLI, MCP, templates, examples, and free-threaded suite on Kida 0.12. This unblocks downstream frameworks adopting Kida's typed block metadata without dropping Kida 0.11 compatibility.
+
+
+## 0.4.2 — 2026-07-08
+
+### Added
+
+- Added an isolated Python 3.14t downstream canary pinned to released Milo 0.4.1 and Chirp 0.10.0, covering the migrated eleven-command help contract, parsing and output channels, structured dispatch, the reviewed `check`/`diff`/`routes` MCP and llms.txt allowlist, and lazy startup. ([#77](https://github.com/lbliii/milo-cli/issues/77))
+- Published a mature-CLI adoption guide covering compatibility inventory, typed adapters, groups and lazy imports, help/output/exit preservation, Context and agent-surface policy, cross-dispatch proof, phased cutover, deprecation, and exact-version downstream canaries, grounded in the released Chirp receipt. ([#78](https://github.com/lbliii/milo-cli/issues/78))
+- Added the Waypoint showcase core: validated intent/checkpoint metadata, atomic
+  `refs/waypoint/*` storage, isolated-index worktree snapshots, competing-attempt
+  inspection, conflict-safe pick, operation-level undo, and intent-aware why. ([#99](https://github.com/lbliii/milo-cli/issues/99))
+- Added Waypoint's agent surface with automatic hook checkpoints, inferred agent
+  identity, per-intent MCP resources, an append-only journal, streamed mutation
+  progress, and real JSON-RPC conformance coverage. ([#100](https://github.com/lbliii/milo-cli/issues/100))
+- Added Waypoint's human surface with an Elm-style interactive timeline,
+  context-owned mutation confirmations, polished plain output, and consistent
+  plain/table/JSON list modes without changing MCP structured results. ([#101](https://github.com/lbliii/milo-cli/issues/101))
+- Added Waypoint's dependency-free MCP Apps attempt graph with parallel lanes,
+  checkpoint inspection, gateway-safe refresh/pick calls, and structured JSON
+  fallback for clients that do not negotiate Apps support. ([#102](https://github.com/lbliii/milo-cli/issues/102))
+- Added a clean-checkout Waypoint replay that proves the same typed functions through hook-driven CLI checkpoints, real MCP inspection and picking, and the human TUI/MCP Apps DAG, with focused CI verification and launch documentation. ([#103](https://github.com/lbliii/milo-cli/issues/103))
+- Aligned Milo with the cross-stack hygiene baseline by adding contributor and security governance, a documented unit/integration/docs test taxonomy, Hypothesis schema and reducer properties, an ordinary Python 3.14 GIL-on control lane beside Python 3.14t, and reusable CI reference patterns. ([#109](https://github.com/lbliii/milo-cli/issues/109))
+- Added a reproducible Typer + FastMCP comparison fixture and a machine-checked
+  public claims ledger for Milo's cross-surface, verifier, packaging,
+  free-threading, and benchmark claims. ([#110](https://github.com/lbliii/milo-cli/issues/110))
+
+
+## 0.4.1 — 2026-07-07
+
+### Changed
+
+- Raised the runtime dependency range to `kida-templates>=0.11.0,<0.12.0`, the API-compatible framework-integration checkpoint required by downstream Chirp releases.
+
+
 # Changelog
 
 All notable changes to Milo are documented here.
+
+## 0.4.0 — 2026-07-07
+
+### Added
+
+- Added MCP `server/discover` support and explicit unsupported protocol-version errors so clients can prepare for stateless MCP negotiation while `2025-11-25` initialization remains supported. ([#stateless-mcp-readiness](https://github.com/lbliii/milo-cli/issues/stateless-mcp-readiness))
+- Added a source-pinned Chirp CLI adoption contract with an executable parity
+  fixture, five concrete Milo gap reproducers, ownership boundaries, and an
+  ordered migration plan. ([#75](https://github.com/lbliii/milo-cli/issues/75))
+- Added typed CLI presentation markers (`Positional` and `Option`), per-command
+  `surfaces`, lazy custom version reporting, and terminal-only result renderers so
+  established CLIs can adopt Milo without changing argv or protocol behavior. ([#76](https://github.com/lbliii/milo-cli/issues/76))
+- Added typed MCP Apps 2026-01-26 contracts for negotiated `ui://` HTML
+  resources, nested tool-to-resource metadata, deterministic security metadata,
+  and structured resource errors with text-only fallback for existing clients. ([#79](https://github.com/lbliii/milo-cli/issues/79))
+- Added collision-safe MCP Apps gateway proxying with negotiated child discovery,
+  deterministic `ui://` rewriting, metadata-preserving resource reads, and
+  repairable child lifecycle errors. ([#80](https://github.com/lbliii/milo-cli/issues/80))
+- Extended `milo verify` with stable in-process, gateway, and subprocess MCP Apps
+  conformance checks for negotiated capabilities, linked `ui://`
+  resources, MIME/profile metadata, readable text or base64 payloads, and clean
+  JSON-RPC stdout. ([#81](https://github.com/lbliii/milo-cli/issues/81))
+- Expanded the framework-neutral MCP Apps example into a dependency-free
+  interactive view that handles the stable host lifecycle, renders structured
+  tool results, calls direct or gateway-namespaced tools, and carries focused
+  CLI, schema, MCP, resource, gateway, verifier, and docs proof. ([#82](https://github.com/lbliii/milo-cli/issues/82))
+- Added public `validate_arguments()` schema enforcement and completed the lazy
+  public manifest for `SagaContext` and `EffectResult`. ([#85](https://github.com/lbliii/milo-cli/issues/85))
+- Added host-owned `Context` output sinks, interaction policy, confirmation
+  strategies, and programmatic `ctx=` injection so web servers, workers, and tests
+  can run commands without touching process-global terminal streams. ([#87](https://github.com/lbliii/milo-cli/issues/87))
+
+### Changed
+
+- Lazy command CLIs now render root and group help without resolving leaf schemas
+  and build only the selected command parser during execution. Added immutable
+  `RootOptionSpec` metadata through `CLI.root_option_specs()` so custom help
+  renderers share Milo's built-in and user-defined root option contract. ([#70](https://github.com/lbliii/milo-cli/issues/70))
+- Reworked the README around a clean-machine 60-second proof, added an honest
+  Milo/FastMCP/Typer decision guide, and prepared the launch post and demo
+  recording runbook. ([#88](https://github.com/lbliii/milo-cli/issues/88))
+
+### Fixed
+
+- Corrected onboarding, example-index, help, form, platform-path, and version-check documentation to match direct versus gateway MCP names, generated project paths, current APIs, bundled rendering behavior, and cross-platform storage; agent-guide snippets are now covered by the docs verification gate. ([#direct-mcp-tool-name](https://github.com/lbliii/milo-cli/issues/direct-mcp-tool-name))
+- Bundled command, panel, phase, and pipeline components now align and preserve wide Unicode text by display-cell width; the `panel` component also renders its documented border styles instead of failing on dynamic lookup. ([#display-cell-components](https://github.com/lbliii/milo-cli/issues/display-cell-components))
+- The downloader example reducer now derives elapsed time from tick actions instead of reading the wall clock, keeping the reducer deterministic and replayable. ([#pure-downloader-reducer](https://github.com/lbliii/milo-cli/issues/pure-downloader-reducer))
+- Milo's testing helpers now reject incomplete or overlong saga effect sequences, expose structured MCP repair data through `CallResult.error_data`, and pass `assert_renders(width=...)` into the template context. ([#strict-assert-saga](https://github.com/lbliii/milo-cli/issues/strict-assert-saga))
+- Lazy command import failures now exit nonzero in terminal use and expose the
+  structured `M-CMD-004` repair contract to programmatic and MCP callers. ([#76](https://github.com/lbliii/milo-cli/issues/76))
+- Milo now enforces generated input schemas across CLI, programmatic, and MCP
+  dispatch, rejects unknown arguments with structured repair data, and preserves
+  middleware argument repair before validation. Nullable `anyOf` schemas now
+  reject values that match neither the declared type nor `null`. ([#85](https://github.com/lbliii/milo-cli/issues/85))
+- Hidden commands are now uncallable over MCP, gateway errors retain structured
+  repair data, before-command hook failures are protocol-safe, and free-threaded
+  effect stress tests use deterministic synchronization. ([#86](https://github.com/lbliii/milo-cli/issues/86))
+
+
+## 0.3.1 — 2026-05-23
+
+### Changed
+
+- Bumped to `kida-templates>=0.9.0,<0.10.0`, refreshing the lockfile and release surface for Kida 0.9.
+- Expanded the AGENTS.md steward network with verification-status signals, cross-cutting root concerns, known regression patterns, steward questions, and self-audit tracking. ([#steward-network](https://github.com/lbliii/milo-cli/issues/steward-network))
+- Prepared the 0.3.1 release by aligning package metadata, changelog intent, and public site release notes.
+
+### Fixed
+
+- Strengthened `scripts/check_templates.py` to enforce Kida strict end-tag and fragile same-folder import checks in Milo's terminal-aware template environment, and cleaned the bundled component imports/error template to satisfy that gate.
+
+
+## 0.3.0 — 2026-05-03
+
+### Added
+
+- Added migration recipes, example docs, and an opt-in Markdown snippet verifier for docs drift checks. ([#docs-migration-verifier](https://github.com/lbliii/milo-cli/issues/docs-migration-verifier))
+- Added steward-priority coverage for command dispatch parity, runnable output-gallery adoption guidance, scaffolded `milo verify`, terminal cleanup, dispatch lock edges, and display-cell rendering benchmarks. ([#steward-priority-coverage](https://github.com/lbliii/milo-cli/issues/steward-priority-coverage))
+- Added display-cell width template filters for terminal layouts: `cell_width`, `cell_fit`, `cell_pad`, `cell_rpad`, and `cell_truncate`. ([#terminal-cell-width](https://github.com/lbliii/milo-cli/issues/terminal-cell-width))
+- Added display-cell exact topology filters for terminal templates: `rule_line`, `divider_line`, `bottom_rule`, `frame_line`, `rail_line`, `cell_fill`, `cell_meter`, `open_rule`, `open_rule_divider`, and `open_rule_end`. ([#terminal-open-rules](https://github.com/lbliii/milo-cli/issues/terminal-open-rules))
+- Add silent-exception lint gate and `# silent: <reason>` annotations to prevent unlogged exception swallowing
+- Adopt Kida 0.7 capabilities: `inline_components=True` and `validate_calls=True` defaults in `get_env()`; `enable_capture` opt-in kwarg on `get_env()` for static-site / capture flows; new `milo components` subcommand listing bundled and user-defined template defs (with `--json` for tooling, `--path` to scan extra dirs); `milo.live` re-exports for `LiveRenderer`, `Spinner`, `stream_to_terminal`, `terminal_env`; `kida.get_optimal_workers` now sizes the gateway, registry, and saga executor pools by workload type (IO_BOUND for I/O fan-out, RENDER for saga effects); `{% flush %}` boundaries added to `pipeline_progress` and `pipeline_detail` defs to encode streaming contract; CI gains a template compile-check via `scripts/check_templates.py`; new `examples/liverender` shows `LiveRenderer` outside the App harness; new docs page `docs/build-apps/live`.
+- Agent-first improvements: structured MCP validation errors with argument/constraint context, `form_schema()` introspection helper, `llms.txt` required/optional/default markers, `docs/agent-quickstart.md`, `docs/testing.md`, and `examples/greet/` test template.
+- Agent-native affordances: `milo new <name>` scaffold (app.py, tests, conftest, README), `milo verify <path>` six-check self-diagnosis (imports, CLI located, commands registered, schemas generate, in-process MCP list, subprocess MCP transport), `function_to_schema(..., warn_missing_docs=True)` surfacing undocumented typed params, README examples index with drift lint, and a Python 3.14+ preflight on `milo` with an actionable install hint instead of ImportError.
+
+### Changed
+
+- Reorganized the documentation site into reader-intent sections for About, Get Started, Build CLIs, Build Apps, Quality and Operations, Reference, Examples, and Applied Tutorials. ([#docs-site-ia](https://github.com/lbliii/milo-cli/issues/docs-site-ia))
+- Tightened steward guidance with contract checklists, evidence-backed finding format, collateral update rules, synthesis requirements, and parity-matrix expectations for cross-surface work. ([#steward-contract-checklists](https://github.com/lbliii/milo-cli/issues/steward-contract-checklists))
+- Added scoped AGENTS.md steward guidance for core Milo domains so future agent work has explicit ownership, consultation, and safety routing.
+- Adopt Python 3.14+ patterns: PEP 695 type aliases in middleware, match/case in form key handlers, frozen+slotted dataclasses in tests
+- Bumped to `kida-templates>=0.7.0,<0.8.0`. Kida 0.7 makes `strict_undefined=True` the default — milo's bundled templates already conformed, so no behaviour changes for callers using stock templates. User templates that relied on silent-undefined fallbacks now raise `UndefinedError` at render; opt back into the loose mode by passing `get_env(strict_undefined=False)`.
+
+### Fixed
+
+- Fixed command, MCP, schema, app runtime, flow, form, llms.txt, and docs regressions found in the project-wide bugbash, including Context injection parity, JSON-RPC invalid-request handling, gateway progress routing, Store shutdown/listener serialization, and CLI/schema contract drift. ([#bugbash-contracts](https://github.com/lbliii/milo-cli/issues/bugbash-contracts))
+
+
+## 0.2.2 — 2026-04-13
+
+### Added
+
+- Added pipeline observability: `PhaseLog` dataclass with `@@PHASE_LOG` action and ring-buffer reducer for per-phase stdout/stderr capture (opt-in via `Pipeline(capture_output=True)`). New `phase_detail()` and `pipeline_detail()` kida macros for interactive TUI with cursor navigation, log scrolling, and auto-follow. `PipelineViewState` + `make_detail_reducer()` for Elm-style keyboard-driven expand/collapse interaction. `milo://pipeline/timeline` MCP resource exposes phase execution timeline as structured JSON. Gateway `--status` now shows real CLI metrics and pipeline state.
+
+### Changed
+
+- Bumped minimum kida-templates dependency to 0.5.0. This brings a correctness fix for variable bindings inside unrolled for-loops (affects form, select, pipeline, and component templates) and faster template compilation from cached `str.join` and filter folding.
+- Optimized dispatch lock hold time by replacing SHA256 with builtin hash and deferring recording append outside the lock. Fixed `get_env()` singleton cache that was never written, reducing repeated calls from 122μs to 125ns. Added bulk task accounting for Batch effects.
+- Refactored `CLI` command dispatch internals to share builtin-mode handling, command resolution, hook execution, middleware execution, generator consumption, and output writing across `run()`, `call()`, and `call_raw()` without changing the public API.
+
+### Fixed
+
+- Eliminate remaining sharp edges: warn on silent template/config fallbacks, validate PhasePolicy and pipeline dependencies eagerly, fix exit code on aborted confirmations (130 instead of 0), suppress `display_result=False` across all output formats, tighten Context injection type check, return `default` from `confirm()` in dry-run mode, add `fail_fast` option to hook invocation and parallel pipelines.
+- Fix 7 Python 2 `except A, B:` syntax errors, replace silent exception swallowing with warnings/logging, add atomic file writes for registry and version cache, guard unhandled template lookups, and add `raise_on_error` to `Config.validate()`.
+- Fix `call()` and `call_raw()` to re-raise exceptions instead of calling `sys.exit(1)`, restoring the pre-refactor behavior for programmatic invocations.
+- Fix sharp edges: syntax errors, silent failures, strict APIs, tests
 
 ## 0.2.1 — 2026-04-12
 

@@ -1325,7 +1325,8 @@ class TestEffectComposition:
         def reducer(state, action):
             return state or 0
 
-        store = Store(reducer, None)
+        # Use extra workers to prevent pool starvation when Race+All nest
+        store = Store(reducer, None, max_workers=8)
         store.run_saga(parent())
         time.sleep(1.0)
         store._executor.shutdown(wait=True)
@@ -1441,7 +1442,8 @@ class TestEffectComposition:
         def reducer(state, action):
             return state or 0
 
-        store = Store(reducer, None)
+        # Use extra workers to prevent pool starvation when Fork+All+Take nest
+        store = Store(reducer, None, max_workers=8)
         store.run_saga(parent())
         time.sleep(1.0)
         store._executor.shutdown(wait=True)
@@ -1492,10 +1494,13 @@ class TestTakeEveryEffect:
         from milo.state import Store
 
         results = []
+        handled = threading.Event()
 
         def handle_click(action):
             results.append(action.payload)
             yield Put(Action("CLICK_HANDLED", payload=action.payload))
+            if len(results) == 3:
+                handled.set()
 
         def watcher():
             yield TakeEvery("CLICK", handle_click)
@@ -1505,17 +1510,34 @@ class TestTakeEveryEffect:
 
         store = Store(reducer, None)
         ctx = store.run_saga(watcher())
-        time.sleep(0.1)
 
-        store.dispatch(Action("CLICK", payload="btn1"))
-        time.sleep(0.05)
-        store.dispatch(Action("CLICK", payload="btn2"))
-        time.sleep(0.05)
-        store.dispatch(Action("CLICK", payload="btn3"))
-        time.sleep(0.3)
+        def wait_for_click_waiter() -> None:
+            deadline = time.monotonic() + 10
+            poll = threading.Event()
+            while time.monotonic() < deadline:
+                with store._lock:
+                    if store._action_waiters.get("CLICK"):
+                        return
+                poll.wait(0.001)
+            raise AssertionError("TakeEvery did not register its CLICK waiter")
+
+        for payload in ("btn1", "btn2", "btn3"):
+            wait_for_click_waiter()
+            store.dispatch(Action("CLICK", payload=payload))
+
+        assert handled.wait(10), "TakeEvery did not handle all dispatched actions"
+
+        deadline = time.monotonic() + 10
+        poll = threading.Event()
+        while time.monotonic() < deadline:
+            with ctx._lock:
+                if not ctx.children:
+                    break
+            poll.wait(0.001)
+        else:
+            raise AssertionError("TakeEvery child handlers did not finish")
 
         ctx.cancel_tree()
-        time.sleep(0.2)
         store._executor.shutdown(wait=True)
 
         assert sorted(results) == ["btn1", "btn2", "btn3"]
@@ -1543,14 +1565,15 @@ class TestTakeEveryEffect:
         store.dispatch(Action("EVT", payload=1))
         time.sleep(0.15)
 
-        # Cancel the watcher
+        # Cancel the watcher — give extra time for free-threaded builds (3.14t)
+        # where the watcher poll loop (0.1s intervals) needs to observe cancellation
         ctx.cancel_tree()
-        time.sleep(0.2)
+        time.sleep(0.5)
 
         # Dispatch after cancel — should NOT be handled
         handled_before = actions.count("HANDLED")
         store.dispatch(Action("EVT", payload=2))
-        time.sleep(0.2)
+        time.sleep(0.5)
         store._executor.shutdown(wait=True)
 
         handled_after = actions.count("HANDLED")
@@ -1701,14 +1724,20 @@ class TestConfigurablePool:
         store._executor.shutdown(wait=True)
 
     def test_default_max_workers(self):
-        """Default max_workers is 4."""
+        """Default max_workers is auto-sized by kida's IO_BOUND profile."""
+        import os
+
+        from kida import WorkloadType, get_optimal_workers
+
         from milo.state import Store
 
         def reducer(state, action):
             return state or 0
 
+        expected = get_optimal_workers(os.cpu_count() or 4, workload_type=WorkloadType.IO_BOUND)
         store = Store(reducer, None)
-        assert store._max_workers == 4
+        assert store._max_workers == expected
+        assert store._executor._max_workers == expected
         store._executor.shutdown(wait=True)
 
     def test_pool_pressure_callback_fires(self):

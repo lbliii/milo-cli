@@ -12,6 +12,7 @@ from milo.gateway import (
     _discover_all,
     _GatewayHandler,
     _idle_reaper,
+    _print_status,
     _proxy_call,
     _proxy_prompt,
     _proxy_resource,
@@ -183,6 +184,37 @@ class TestNamespacing:
 
 
 # ---------------------------------------------------------------------------
+# Worker sizing
+# ---------------------------------------------------------------------------
+
+
+class TestWorkerSizing:
+    def test_discover_all_uses_io_bound_profile(self):
+        """_discover_all sizes the pool via kida's IO_BOUND profile."""
+        import kida
+
+        clis = {f"cli{i}": {"command": ["x"]} for i in range(3)}
+        children = {
+            name: _make_child(name, tools=[{"name": "t", "inputSchema": {}}]) for name in clis
+        }
+
+        calls: list[tuple[int, Any]] = []
+        real = kida.get_optimal_workers
+
+        def spy(task_count, *, workload_type, **kw):
+            calls.append((task_count, workload_type))
+            return real(task_count, workload_type=workload_type, **kw)
+
+        with patch("kida.get_optimal_workers", side_effect=spy):
+            _discover_all(clis, children)
+
+        assert calls, "get_optimal_workers was not invoked"
+        task_count, workload = calls[0]
+        assert task_count == 3
+        assert workload == kida.WorkloadType.IO_BOUND
+
+
+# ---------------------------------------------------------------------------
 # Tool call proxying
 # ---------------------------------------------------------------------------
 
@@ -203,12 +235,67 @@ class TestProxyCall:
         )
         assert result["content"][0]["text"] == "called add"
 
+    def test_proxy_call_forwards_integer_zero_progress_token(self):
+        """A client progress token is forwarded, including integer 0.
+
+        Other _meta fields are not copied, and the namespaced tool name is
+        not used as a substitute token.
+        """
+        child = _make_child("taskman")
+        children = {"taskman": child}
+        routing = {"taskman.add": ("taskman", "add")}
+
+        _proxy_call(
+            children,
+            routing,
+            {
+                "name": "taskman.add",
+                "arguments": {"title": "hi"},
+                "_meta": {
+                    "progressToken": 0,
+                    "io.modelcontextprotocol/protocolVersion": "2025-11-25",
+                },
+            },
+        )
+
+        child.send_call.assert_called_once_with(
+            "tools/call",
+            {
+                "name": "add",
+                "arguments": {"title": "hi"},
+                "_meta": {"progressToken": 0},
+            },
+        )
+
+    def test_proxy_call_omits_invalid_progress_token(self):
+        """A boolean token is not forwarded and is not replaced with the tool name."""
+        child = _make_child("taskman")
+        children = {"taskman": child}
+        routing = {"taskman.add": ("taskman", "add")}
+
+        _proxy_call(
+            children,
+            routing,
+            {
+                "name": "taskman.add",
+                "arguments": {},
+                "_meta": {"progressToken": False},
+            },
+        )
+
+        child.send_call.assert_called_once_with(
+            "tools/call",
+            {"name": "add", "arguments": {}},
+        )
+
     def test_proxy_call_unknown_tool(self):
         """Unknown tool name returns isError."""
         result = _proxy_call({}, {}, {"name": "nonexistent.tool", "arguments": {}})
 
         assert result["isError"] is True
         assert "Unknown tool" in result["content"][0]["text"]
+        assert result["errorData"]["errorCode"] == "M-CMD-001"
+        assert result["errorData"]["reason"] == "unknown_tool"
 
     def test_proxy_call_child_unavailable(self):
         """Missing child returns isError."""
@@ -218,11 +305,14 @@ class TestProxyCall:
 
         assert result["isError"] is True
         assert "not available" in result["content"][0]["text"]
+        assert result["errorData"]["reason"] == "cli_unavailable"
 
     def test_proxy_call_child_error(self):
         """Child returning an error is surfaced correctly."""
         child = MagicMock()
-        child.send_call.return_value = {"error": {"code": -1, "message": "broken"}}
+        child.send_call.return_value = {
+            "error": {"code": -1, "message": "broken", "data": {"reason": "child_failed"}}
+        }
         children = {"taskman": child}
         routing = {"taskman.add": ("taskman", "add")}
 
@@ -230,6 +320,7 @@ class TestProxyCall:
 
         assert result["isError"] is True
         assert "broken" in result["content"][0]["text"]
+        assert result["errorData"]["reason"] == "child_failed"
 
 
 # ---------------------------------------------------------------------------
@@ -248,6 +339,22 @@ class TestProxyResource:
 
         child.send_call.assert_called_once_with("resources/read", {"uri": "milo://stats"})
         assert result["contents"][0]["text"] == "data"
+
+    def test_proxy_resource_forwards_integer_zero_progress_token(self):
+        child = _make_child("deployer")
+        children = {"deployer": child}
+        routing = {"deployer/milo://stats": ("deployer", "milo://stats")}
+
+        _proxy_resource(
+            children,
+            routing,
+            {"uri": "deployer/milo://stats", "_meta": {"progressToken": 0}},
+        )
+
+        child.send_call.assert_called_once_with(
+            "resources/read",
+            {"uri": "milo://stats", "_meta": {"progressToken": 0}},
+        )
 
     def test_proxy_resource_unknown_uri(self):
         """Unknown URI returns empty contents."""
@@ -282,6 +389,30 @@ class TestProxyPrompt:
         )
         assert result["messages"][0]["role"] == "user"
 
+    def test_proxy_prompt_forwards_progress_token(self):
+        child = _make_child("ghub")
+        children = {"ghub": child}
+        routing = {"ghub.review": ("ghub", "review")}
+
+        _proxy_prompt(
+            children,
+            routing,
+            {
+                "name": "ghub.review",
+                "arguments": {"pr": "123"},
+                "_meta": {"progressToken": "prompt-1"},
+            },
+        )
+
+        child.send_call.assert_called_once_with(
+            "prompts/get",
+            {
+                "name": "review",
+                "arguments": {"pr": "123"},
+                "_meta": {"progressToken": "prompt-1"},
+            },
+        )
+
     def test_proxy_prompt_unknown(self):
         """Unknown prompt returns empty messages."""
         result = _proxy_prompt({}, {}, {"name": "nope.x"})
@@ -315,6 +446,13 @@ class TestGatewayHandler:
     def test_initialize(self):
         handler, _ = self._make_handler()
         result = handler.initialize({})
+        assert result["serverInfo"]["name"] == "milo-gateway"
+        assert "taskman" in result["instructions"]
+
+    def test_server_discover(self):
+        handler, _ = self._make_handler()
+        result = handler.server_discover({})
+        assert result["supportedVersions"] == ["2025-11-25"]
         assert result["serverInfo"]["name"] == "milo-gateway"
         assert "taskman" in result["instructions"]
 
@@ -465,3 +603,74 @@ class TestErrorHandling:
         _proxy_prompt(children, routing, {"name": "ghub.review"})
 
         child.send_call.assert_called_once_with("prompts/get", {"name": "review", "arguments": {}})
+
+
+# ---------------------------------------------------------------------------
+# Gateway status output
+# ---------------------------------------------------------------------------
+
+
+class TestPrintStatus:
+    def test_empty_registry(self, capsys):
+        """No CLIs registered shows helpful message."""
+        with patch("milo.gateway.list_clis", return_value={}):
+            _print_status()
+        captured = capsys.readouterr()
+        assert "No CLIs registered" in captured.out
+
+    def test_shows_registered_clis(self, capsys):
+        """Registered CLIs are listed with name and version."""
+        clis = {
+            "taskman": {
+                "version": "1.0.0",
+                "description": "Task manager",
+                "command": [],
+            },
+            "deployer": {
+                "version": "2.1.0",
+                "description": "Deploy tool",
+                "command": [],
+            },
+        }
+        with patch("milo.gateway.list_clis", return_value=clis):
+            _print_status()
+        captured = capsys.readouterr()
+        assert "taskman" in captured.out
+        assert "1.0.0" in captured.out
+        assert "Task manager" in captured.out
+        assert "deployer" in captured.out
+        assert "2.1.0" in captured.out
+        assert "Registered CLIs: 2" in captured.out
+
+    def test_no_placeholder_text(self, capsys):
+        """The placeholder comment is gone — no 'placeholder' in output."""
+        clis = {"myapp": {"version": "0.1", "description": "Test", "command": []}}
+        with patch("milo.gateway.list_clis", return_value=clis):
+            _print_status()
+        captured = capsys.readouterr()
+        assert "placeholder" not in captured.out.lower()
+
+    def test_shows_child_protocol_status(self, capsys):
+        """Status output includes negotiated child protocol mode and version."""
+        clis = {
+            "myapp": {
+                "version": "0.1",
+                "description": "Test",
+                "command": ["myapp", "--mcp"],
+            }
+        }
+        child = MagicMock()
+        child.protocol_mode = "stateless"
+        child.protocol_version = "2026-07-28"
+        child.last_error = ""
+        child.send_call.return_value = {"contents": []}
+
+        with (
+            patch("milo.gateway.list_clis", return_value=clis),
+            patch("milo.gateway.ChildProcess", return_value=child),
+        ):
+            _print_status()
+
+        captured = capsys.readouterr()
+        assert "protocol: stateless (2026-07-28)" in captured.out
+        child.kill.assert_called_once()

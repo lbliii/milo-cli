@@ -38,7 +38,7 @@ def generate_llms_txt(cli: CLI) -> str:
     untagged: list[CommandDef | LazyCommandDef] = []
 
     for cmd in cli.commands.values():
-        if cmd.hidden:
+        if cmd.hidden or "llms" not in cmd.surfaces:
             continue
         if cmd.tags:
             for tag in cmd.tags:
@@ -108,7 +108,7 @@ def _format_group(group: Group, lines: list[str], depth: int) -> None:
     lines.append("")
 
     for cmd in group.commands.values():
-        if cmd.hidden:
+        if cmd.hidden or "llms" not in cmd.surfaces:
             continue
         lines.append(_format_command(cmd))
     if group.commands:
@@ -150,19 +150,40 @@ def _format_command(cmd: CommandDef | LazyCommandDef) -> str:
     if props:
         params = []
         for name, schema in props.items():
+            presentation = schema.get("x-milo-cli", {})
+            positional = presentation.get("kind") == "positional"
+            flag = (
+                presentation.get("metavar", name) if positional else f"--{name.replace('_', '-')}"
+            )
             param_type = schema.get("type", "string")
             if name in required:
-                params.append(f"`--{name}` ({param_type}, required)")
+                summary = f"`{flag}` ({param_type}, **required**)"
+            elif "default" in schema:
+                default = schema["default"]
+                default_repr = f'"{default}"' if isinstance(default, str) else repr(default)
+                summary = f"`{flag}` ({param_type}, optional, default: {default_repr})"
             else:
-                params.append(f"`--{name}` ({param_type})")
-        parts.append("\n  Parameters: " + ", ".join(params))
+                summary = f"`{flag}` ({param_type}, optional)"
+            description = " ".join(str(schema.get("description", "")).split())
+            if description:
+                summary += f" — {description}"
+            params.append(summary)
+        parts.append("\n  Parameters:\n" + "\n".join(f"    - {param}" for param in params))
 
     # Examples
     examples = getattr(cmd, "examples", ())
     if examples:
         parts.append("\n  Examples:")
         for ex in examples:
-            args_str = " ".join(f"--{k} {v}" for k, v in ex.items())
+            args = []
+            for key, value in ex.items():
+                schema = props.get(key, {})
+                presentation = schema.get("x-milo-cli", {})
+                if presentation.get("kind") == "positional":
+                    args.append(str(value))
+                else:
+                    args.append(f"--{key.replace('_', '-')} {value}")
+            args_str = " ".join(args)
             parts.append(f"\n    `{cmd.name} {args_str}`")
 
     return "".join(parts)
@@ -170,7 +191,11 @@ def _format_command(cmd: CommandDef | LazyCommandDef) -> str:
 
 def _detect_workflows(cli: CLI) -> list[str]:
     """Heuristically detect command workflows via output→input parameter overlap."""
-    commands = [(name, cmd) for name, cmd in cli.walk_commands() if not cmd.hidden]
+    commands = [
+        (name, cmd)
+        for name, cmd in cli.walk_commands()
+        if not cmd.hidden and "llms" in cmd.surfaces
+    ]
     # Pre-compute property sets once — O(N) instead of O(N²)
     prop_sets = {name: set(cmd.schema.get("properties", {}).keys()) for name, cmd in commands}
     workflows: list[str] = []

@@ -103,6 +103,14 @@ class Config:
             if overlay_path.exists():
                 overlay_data = _load_file(str(overlay_path))
                 _deep_merge(data, overlay_data, origins, origin=f"overlay:{overlay}")
+            else:
+                import warnings
+
+                warnings.warn(
+                    f"Config overlay file not found: {overlay_path}",
+                    UserWarning,
+                    stacklevel=2,
+                )
 
         return cls(data, origins)
 
@@ -137,16 +145,28 @@ class Config:
         """Convert to a Store-compatible state dict."""
         return self.as_dict()
 
-    def validate(self, spec: ConfigSpec) -> list[str]:
+    def validate(self, spec: ConfigSpec, *, raise_on_error: bool = False) -> list[str]:
         """Validate config values against the spec's defaults for type consistency.
 
         Returns a list of error messages. An empty list means validation passed.
         Type expectations are inferred from the default values in ``spec.defaults``.
+
+        When *raise_on_error* is True, raises :class:`ConfigError` if any
+        validation errors are found instead of returning the list.
         """
         errors: list[str] = []
         if not spec.defaults:
             return errors
         self._validate_types(spec.defaults, self._data, errors, prefix="")
+        if errors and raise_on_error:
+            from milo.errors import ConfigError, ErrorCode
+
+            raise ConfigError(
+                ErrorCode.CFG_VALIDATE,
+                f"Config validation failed with {len(errors)} error(s): {'; '.join(errors)}",
+                suggestion="Check config files and environment variables for type mismatches.",
+                context={"errors": errors},
+            )
         return errors
 
     @staticmethod
@@ -185,12 +205,17 @@ class Config:
             if isinstance(actual_val, str) and expected_type is not str:
                 try:
                     if expected_type is bool:
-                        if actual_val.lower() not in ("true", "false", "1", "0", "yes", "no"):
+                        lowered = actual_val.lower()
+                        if lowered in ("true", "1", "yes"):
+                            actual[key] = True
+                        elif lowered in ("false", "0", "no"):
+                            actual[key] = False
+                        else:
                             errors.append(f"{dotted}: expected bool, got {actual_val!r}")
                     elif expected_type is int:
-                        int(actual_val)
+                        actual[key] = int(actual_val)
                     elif expected_type is float:
-                        float(actual_val)
+                        actual[key] = float(actual_val)
                 except ValueError, TypeError:
                     errors.append(
                         f"{dotted}: expected {expected_type.__name__}, got {actual_val!r}"
@@ -264,7 +289,7 @@ def _load_file(filepath: str) -> dict[str, Any]:
             )
             raise ImportError(msg) from e
         with open(path) as f:
-            return yaml.safe_load(f) or {}
+            return yaml.safe_load(f) or {}  # empty YAML returns None; default to {}
 
     if suffix == ".json":
         import json

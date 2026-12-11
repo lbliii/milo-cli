@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from milo._compat import default_shell
+from milo.compat import default_shell
 
 if TYPE_CHECKING:
     from milo.commands import CLI

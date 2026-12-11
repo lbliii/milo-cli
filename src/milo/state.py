@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import threading
 import time
@@ -12,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from milo._errors import ErrorCode, StateError
-from milo._types import (
+from milo.errors import ErrorCode, StateError
+from milo.types import (
     Action,
     All,
     Batch,
@@ -384,6 +383,13 @@ class Store:
     Thread-safety: reads are lock-free (frozen state).
     Dispatch serializes through a lock.
     Sagas run on a ThreadPoolExecutor.
+
+    ``max_workers`` defaults to ``None``, which auto-sizes via
+    ``kida.get_optimal_workers`` under the IO_BOUND profile — returning the
+    OS-aware pool size (capped at 8). Sagas execute side-effect code (Call,
+    Take, Retry) which is I/O-shaped, not CPU-bound rendering. Pass an
+    explicit integer to override when you know the workload (e.g.
+    ``max_workers=N`` for benchmarks that fire N concurrent blocking sagas).
     """
 
     def __init__(
@@ -393,7 +399,7 @@ class Store:
         middleware: tuple[Callable, ...] = (),
         *,
         record: bool | str | Path = False,
-        max_workers: int = 4,
+        max_workers: int | None = None,
         on_pool_pressure: Callable[[int, int], None] | None = None,
         pool_pressure_threshold: float = 0.8,
     ) -> None:
@@ -401,6 +407,15 @@ class Store:
         self._state = initial_state
         self._lock = threading.Lock()
         self._listeners: list[Callable] = []
+        self._listener_lock = threading.RLock()
+        if max_workers is None:
+            import os
+
+            from kida import WorkloadType, get_optimal_workers
+
+            max_workers = get_optimal_workers(
+                os.cpu_count() or 4, workload_type=WorkloadType.IO_BOUND
+            )
         self._max_workers = max_workers
         self._executor = ThreadPoolExecutor(max_workers=max_workers)
         self._on_pool_pressure = on_pool_pressure
@@ -416,6 +431,8 @@ class Store:
         # Take effect: waiters keyed by action_type
         # Each entry: list of (Event, result_box_list) tuples
         self._action_waiters: dict[str, list[tuple[threading.Event, list]]] = {}
+        self._root_contexts: set[SagaContext] = set()
+        self._root_contexts_lock = threading.Lock()
 
         # Build middleware chain
         self._dispatch_fn = self._base_dispatch
@@ -472,6 +489,7 @@ class Store:
     def _base_dispatch(self, action: Action) -> None:
         """Core dispatch: reducer + saga scheduling + cmd execution + recording."""
         quit_signal = False
+        record_entry = None
 
         with self._lock:
             try:
@@ -502,19 +520,13 @@ class Store:
             else:
                 self._state = result
 
-            # Record (Merkle chain: hash action + previous hash — O(1) per dispatch)
+            # Record: compute chain hash inside lock (maintains ordering),
+            # defer the append + timestamp to outside the lock.
             if self._recording is not None:
                 chain_input = f"{self._prev_hash}:{action.type}:{action.payload}"
-                state_hash = hashlib.sha256(chain_input.encode()).hexdigest()[:16]
+                state_hash = format(hash(chain_input) & 0xFFFFFFFFFFFFFFFF, "016x")
                 self._prev_hash = state_hash
-                self._recording.append(
-                    {
-                        "timestamp": time.time(),
-                        "action_type": action.type,
-                        "action_payload": action.payload,
-                        "state_hash": state_hash,
-                    }
-                )
+                record_entry = (action.type, action.payload, state_hash)
 
             # Notify Take waiters (inside lock to avoid missed actions)
             waiters = self._action_waiters.pop(action.type, None)
@@ -523,13 +535,28 @@ class Store:
                     result_box.append(action)
                     event.set()
 
+        # Append recording entry outside the lock (list.append is thread-safe in CPython)
+        if record_entry is not None:
+            action_type, action_payload, state_hash = record_entry
+            recording = self._recording
+            if recording is not None:
+                recording.append(
+                    {
+                        "timestamp": time.time(),
+                        "action_type": action_type,
+                        "action_payload": action_payload,
+                        "state_hash": state_hash,
+                    }
+                )
+
         # Store latest view state for renderer to pick up
         if view is not None:
             self._view_state = view
 
         # Notify listeners
-        for listener in self._listeners:
-            listener()
+        with self._listener_lock:
+            for listener in tuple(self._listeners):
+                listener()
 
         # Schedule sagas outside the lock
         for saga_fn in sagas:
@@ -570,6 +597,9 @@ class Store:
         if context is None:
             ctx_cancel = cancel or threading.Event()
             context = SagaContext(cancel=ctx_cancel)
+        if context.parent is None:
+            with self._root_contexts_lock:
+                self._root_contexts.add(context)
         self._tracked_submit(self._run_saga, saga, context)
         return context
 
@@ -594,7 +624,7 @@ class Store:
                             )
                         )
                     except Exception:
-                        _logger.debug("Failed to dispatch @@SAGA_CANCELLED", exc_info=True)
+                        _logger.warning("Failed to dispatch @@SAGA_CANCELLED", exc_info=True)
                     return
 
                 # Debounce needs per-saga state, so it's dispatched separately
@@ -633,7 +663,7 @@ class Store:
                     )
                 )
             except Exception:
-                _logger.debug("Failed to dispatch @@SAGA_ERROR", exc_info=True)
+                _logger.warning("Failed to dispatch @@SAGA_ERROR", exc_info=True)
         finally:
             if pending_debounce:
                 old_timer, old_ctx = pending_debounce[0]
@@ -642,6 +672,9 @@ class Store:
             # Prune this child from parent to prevent unbounded growth
             if context.parent is not None:
                 context.parent._remove_child(context)
+            else:
+                with self._root_contexts_lock:
+                    self._root_contexts.discard(context)
 
     def _execute_timeout(self, effect: Call | Retry, seconds: float) -> Any:
         """Execute a blocking effect with a timeout deadline.
@@ -739,7 +772,7 @@ class Store:
                 with condition:
                     condition.notify_all()
 
-            self._executor.submit(_notify_wrapper)
+            threading.Thread(target=_notify_wrapper, daemon=True).start()
 
         # Wait for first completion or parent cancellation
         with condition:
@@ -799,7 +832,7 @@ class Store:
                 with condition:
                     condition.notify_all()
 
-            self._executor.submit(_notify_wrapper)
+            threading.Thread(target=_notify_wrapper, daemon=True).start()
 
         # Wait for all to complete or first failure
         with condition:
@@ -825,8 +858,7 @@ class Store:
             case Cmd(fn):
                 self._tracked_submit(self._run_cmd, fn)
             case Batch(cmds):
-                for c in cmds:
-                    self._exec_cmd(c)
+                self._submit_batch(cmds)
             case Sequence(cmds):
                 self._tracked_submit(self._run_sequence, cmds)
             case TickCmd(interval):
@@ -848,6 +880,59 @@ class Store:
                 )
             except Exception:
                 _logger.debug("Failed to dispatch @@CMD_ERROR", exc_info=True)
+
+    def _submit_batch(self, cmds: tuple) -> None:
+        """Submit batch commands with a single pressure check.
+
+        Performs one pressure check and bulk-increments the task counter,
+        then submits each Cmd directly to the executor. This avoids
+        per-Cmd pressure checks and lock acquisitions.
+        """
+        # Count how many Cmds we'll submit directly
+        direct_cmds = []
+        other_cmds = []
+        for c in cmds:
+            if isinstance(c, Cmd):
+                direct_cmds.append(c.fn)
+            else:
+                other_cmds.append(c)
+
+        # Bulk-increment active tasks and single pressure check
+        if direct_cmds:
+            count = len(direct_cmds)
+            with self._tasks_lock:
+                self._active_tasks += count
+                active = self._active_tasks
+            if (
+                self._on_pool_pressure is not None
+                and active >= self._max_workers * self._pool_pressure_threshold
+            ):
+                try:
+                    self._on_pool_pressure(active, self._max_workers)
+                except Exception:
+                    _logger.debug("on_pool_pressure callback failed", exc_info=True)
+
+            # Submit all Cmds directly — one executor.submit per Cmd but no
+            # per-Cmd _tracked_submit overhead (no per-Cmd lock + pressure check)
+            for fn in direct_cmds:
+
+                def _wrapper(f=fn):
+                    try:
+                        self._run_cmd(f)
+                    finally:
+                        with self._tasks_lock:
+                            self._active_tasks -= 1
+
+                try:
+                    self._executor.submit(_wrapper)
+                except Exception:
+                    with self._tasks_lock:
+                        self._active_tasks -= 1
+                    raise
+
+        # Handle non-Cmd entries (nested Batch, Sequence, etc.)
+        for c in other_cmds:
+            self._exec_cmd(c)
 
     def _run_sequence(self, cmds: tuple) -> None:
         """Run commands serially, dispatching each result before the next."""
@@ -879,10 +964,12 @@ class Store:
 
     def subscribe(self, listener: Callable) -> Callable[[], None]:
         """Register state-change listener. Returns unsubscribe callable."""
-        self._listeners.append(listener)
+        with self._listener_lock:
+            self._listeners.append(listener)
 
         def unsubscribe() -> None:
-            self._listeners.remove(listener)
+            with self._listener_lock:
+                self._listeners.remove(listener)
 
         return unsubscribe
 
@@ -902,8 +989,24 @@ class Store:
         return self._recording
 
     def shutdown(self) -> None:
-        """Shut down the thread pool, waiting for pending work."""
-        self._executor.shutdown(wait=True)
+        """Cancel root sagas and shut down the thread pool."""
+        with self._root_contexts_lock:
+            roots = tuple(self._root_contexts)
+        for context in roots:
+            context.cancel_tree()
+
+        with self._lock:
+            waiters = [
+                (event, result_box)
+                for entries in self._action_waiters.values()
+                for event, result_box in entries
+            ]
+            self._action_waiters.clear()
+        for event, result_box in waiters:
+            result_box.clear()
+            event.set()
+
+        self._executor.shutdown(wait=False, cancel_futures=True)
 
 
 def combine_reducers(**reducers: Callable) -> Callable:

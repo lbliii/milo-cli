@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from milo.command_defs import CommandSurface
+    from milo.context import Context
+    from milo.mcp_apps import MCPAppToolMeta
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,11 +52,13 @@ class Group:
         description: str = "",
         aliases: tuple[str, ...] | list[str] = (),
         hidden: bool = False,
+        on_change: Callable[[], None] | None = None,
     ) -> None:
         self.name = name
         self.description = description
         self.aliases = tuple(aliases)
         self.hidden = hidden
+        self._on_change = on_change
         self._commands: dict[str, Any] = {}  # str -> CommandDef
         self._alias_map: dict[str, str] = {}
         self._groups: dict[str, Group] = {}
@@ -65,12 +72,15 @@ class Group:
         aliases: tuple[str, ...] | list[str] = (),
         tags: tuple[str, ...] | list[str] = (),
         hidden: bool = False,
+        surfaces: tuple[CommandSurface, ...] | list[CommandSurface] = ("cli", "mcp", "llms"),
         examples: tuple[dict[str, Any], ...] | list[dict[str, Any]] = (),
         confirm: str = "",
+        ui: MCPAppToolMeta | None = None,
         display_result: bool = True,
+        terminal_renderer: Callable[[Any, Context], str] | None = None,
     ) -> Callable:
         """Register a function as a command within this group."""
-        from milo.commands import _make_command_def
+        from milo.command_defs import make_command_def as _make_command_def
 
         def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
             cmd = _make_command_def(
@@ -80,13 +90,17 @@ class Group:
                 aliases=tuple(aliases),
                 tags=tuple(tags),
                 hidden=hidden,
+                surfaces=tuple(surfaces),
                 examples=tuple(examples),
                 confirm=confirm,
+                ui=ui,
                 display_result=display_result,
+                terminal_renderer=terminal_renderer,
             )
             self._commands[name] = cmd
             for alias in aliases:
                 self._alias_map[alias] = name
+            self._touch()
 
             return func
 
@@ -102,10 +116,13 @@ class Group:
         aliases: tuple[str, ...] | list[str] = (),
         tags: tuple[str, ...] | list[str] = (),
         hidden: bool = False,
+        surfaces: tuple[CommandSurface, ...] | list[CommandSurface] = ("cli", "mcp", "llms"),
         examples: tuple[dict[str, Any], ...] | list[dict[str, Any]] = (),
         confirm: str = "",
         annotations: dict[str, Any] | None = None,
+        ui: MCPAppToolMeta | None = None,
         display_result: bool = True,
+        terminal_renderer: Callable[[Any, Context], str] | None = None,
     ) -> Any:
         """Register a lazy-loaded command within this group.
 
@@ -121,14 +138,18 @@ class Group:
             aliases=aliases,
             tags=tags,
             hidden=hidden,
+            surfaces=surfaces,
             examples=examples,
             confirm=confirm,
             annotations=annotations,
+            ui=ui,
             display_result=display_result,
+            terminal_renderer=terminal_renderer,
         )
         self._commands[name] = cmd
         for alias in aliases:
             self._alias_map[alias] = name
+        self._touch()
         return cmd
 
     def group(
@@ -140,10 +161,17 @@ class Group:
         hidden: bool = False,
     ) -> Group:
         """Create and register a sub-group. Returns it for chaining."""
-        sub = Group(name, description=description, aliases=aliases, hidden=hidden)
+        sub = Group(
+            name,
+            description=description,
+            aliases=aliases,
+            hidden=hidden,
+            on_change=self._on_change,
+        )
         self._groups[name] = sub
         for alias in aliases:
             self._group_alias_map[alias] = name
+        self._touch()
         return sub
 
     def add_group(self, group: Group) -> None:
@@ -151,6 +179,17 @@ class Group:
         self._groups[group.name] = group
         for alias in group.aliases:
             self._group_alias_map[alias] = group.name
+        group._set_on_change(self._on_change)
+        self._touch()
+
+    def _set_on_change(self, on_change: Callable[[], None] | None) -> None:
+        self._on_change = on_change
+        for group in self._groups.values():
+            group._set_on_change(on_change)
+
+    def _touch(self) -> None:
+        if self._on_change is not None:
+            self._on_change()
 
     @property
     def commands(self) -> dict[str, Any]:
@@ -206,7 +245,7 @@ class Group:
             [
                 {"name": cmd.name, "help": getattr(cmd, "description", "")}
                 for cmd in self._commands.values()
-                if not getattr(cmd, "hidden", False)
+                if not getattr(cmd, "hidden", False) and "cli" in cmd.surfaces
             ]
             + [
                 {"name": g.name, "help": g.description}
@@ -217,8 +256,14 @@ class Group:
 
         state = HelpState(prog=prog, description=self.description, commands=commands)
         env = get_env()
-        template = env.get_template("help.kida")
-        output = template.render(state=state)
+        try:
+            template = env.get_template("help.kida")
+            output = template.render(state=state)
+        except Exception:
+            # Fallback to plain text if template is missing or broken
+            lines = [f"{prog} — {self.description}", ""]
+            lines.extend(f"  {cmd['name']:<20} {cmd.get('help', '')}" for cmd in commands)
+            output = "\n".join(lines)
         sys.stdout.write(output + "\n")
         sys.stdout.flush()
         return output

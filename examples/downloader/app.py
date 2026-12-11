@@ -1,6 +1,6 @@
 """Parallel downloader — Fork-per-URL saga concurrency.
 
-Demonstrates: Fork, Call, Put, Select, Delay, ReducerResult, Quit,
+Demonstrates: Fork, Call, Put, Select, Delay, Timeout, ReducerResult, Quit,
 tick-based spinner animation, and parallel saga execution.
 
     uv run python examples/downloader/app.py
@@ -8,10 +8,8 @@ tick-based spinner animation, and parallel saga execution.
 
 from __future__ import annotations
 
-import time
 import urllib.request
 from dataclasses import dataclass, replace
-from pathlib import Path
 
 from milo import (
     Action,
@@ -25,8 +23,8 @@ from milo import (
     ReducerResult,
     Select,
     SpecialKey,
+    Timeout,
 )
-from milo.templates import get_env
 
 # ---------------------------------------------------------------------------
 # URLs to fetch
@@ -39,6 +37,7 @@ URLS: tuple[str, ...] = (
     "https://jsonplaceholder.typicode.com/posts/1",
     "https://httpbin.org/get",
 )
+TICK_SECONDS = 0.1
 
 # ---------------------------------------------------------------------------
 # State
@@ -63,7 +62,6 @@ class State:
     urls: tuple[UrlState, ...] = ()
     phase: str = "ready"  # ready | fetching | done
     tick: int = 0
-    start_time: float = 0.0
     elapsed: float = 0.0
 
 
@@ -89,12 +87,12 @@ def fetch_url(url: str) -> dict:
 
 
 def fetch_one_saga(url: str):
-    """Saga: fetch a single URL, dispatch success or error."""
+    """Saga: fetch a single URL with a 10-second deadline, dispatch success or error."""
 
     def _saga():
         yield Put(Action("URL_FETCHING", payload=url))
         try:
-            result = yield Call(fetch_url, (url,))
+            result = yield Timeout(Call(fetch_url, (url,)), seconds=10)
             yield Put(Action("URL_DONE", payload=result))
         except Exception as e:
             yield Put(Action("URL_ERROR", payload={"url": url, "error": str(e)}))
@@ -151,16 +149,16 @@ def reducer(state: State | None, action: Action) -> State | ReducerResult | Quit
                         state,
                         phase="fetching",
                         tick=0,
-                        start_time=time.time(),
+                        elapsed=0.0,
                     ),
                     sagas=(fetch_all_saga,),
                 )
 
         case "@@TICK":
             new_state = replace(state, tick=state.tick + 1)
-            if state.phase == "fetching" and state.start_time > 0:
+            if state.phase == "fetching":
                 new_state = replace(
-                    new_state, elapsed=time.time() - state.start_time
+                    new_state, elapsed=state.elapsed + TICK_SECONDS
                 )
             return new_state
 
@@ -197,11 +195,7 @@ def reducer(state: State | None, action: Action) -> State | ReducerResult | Quit
             )
 
         case "ALL_DONE":
-            return replace(
-                state,
-                phase="done",
-                elapsed=time.time() - state.start_time if state.start_time else 0.0,
-            )
+            return replace(state, phase="done")
 
     return state
 
@@ -211,17 +205,12 @@ def reducer(state: State | None, action: Action) -> State | ReducerResult | Quit
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    from kida import FileSystemLoader
-
-    templates = Path(__file__).parent / "templates"
-    env = get_env(loader=FileSystemLoader(str(templates)))
-
-    app = App(
+    app = App.from_dir(
+        __file__,
         template="downloader.kida",
         reducer=reducer,
         initial_state=State(urls=tuple(UrlState(url=u) for u in URLS)),
-        tick_rate=0.1,
-        env=env,
+        tick_rate=TICK_SECONDS,
         exit_template="exit.kida",
     )
     app.run()

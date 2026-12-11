@@ -68,7 +68,8 @@ class TestHelpRenderer:
 
         # Patch the templates module so get_env raises inside _render_with_template
         with patch("milo.templates.get_env", side_effect=Exception("no kida")):
-            help_text = parser.format_help()
+            with pytest.warns(UserWarning, match="Help template rendering failed"):
+                help_text = parser.format_help()
         assert isinstance(help_text, str)
         assert len(help_text) > 0
 
@@ -183,6 +184,21 @@ class TestHelpRendererTemplateRendering:
         assert isinstance(help_text, str)
         assert len(help_text) > 0
 
+    def test_template_error_emits_warning(self):
+        """Unexpected template errors emit a UserWarning before fallback."""
+        from unittest.mock import patch
+
+        parser = argparse.ArgumentParser(
+            prog="myapp",
+            description="Test",
+            formatter_class=HelpRenderer,
+        )
+        parser.add_argument("--name", help="Your name")
+
+        with patch.object(HelpRenderer, "_render_with_template", side_effect=RuntimeError("boom")):
+            with pytest.warns(UserWarning, match="Help template rendering failed"):
+                parser.format_help()
+
     def test_full_cli_help_renders(self, capsys):
         """End-to-end: CLI.run() with no args prints styled help."""
         cli = CLI(name="myapp", description="My tool", version="1.0.0")
@@ -225,3 +241,51 @@ class TestHelpRendererTemplateRendering:
             cli.run(["--version"])
         out = capsys.readouterr().out.strip()
         assert out == "myapp 2.3.4"
+
+    def test_cli_subclass_can_render_all_help_levels_without_templates(self):
+        calls: list[tuple[str, str]] = []
+
+        class PlainHelpCLI(CLI):
+            def _format_root_help(self) -> None:
+                calls.append(("root", self.name))
+                print("plain root")
+
+            def _format_group_help(self, group, prog: str) -> None:
+                calls.append(("group", prog))
+                print("plain group")
+
+            def _format_command_help(self, command, prog: str) -> None:
+                calls.append(("command", prog))
+                print("plain command")
+
+        cli = PlainHelpCLI(name="app")
+        ops = cli.group("ops")
+        ops.lazy_command("run", "missing_help_handler:run", description="Run")
+
+        assert cli.invoke(["--help"]).output == "plain root\n"
+        assert cli.invoke(["ops", "--help"]).output == "plain group\n"
+        assert cli.invoke(["ops", "run", "--help"]).output == "plain command\n"
+        assert calls == [
+            ("root", "app"),
+            ("group", "app ops"),
+            ("command", "app ops run"),
+        ]
+
+    def test_custom_version_report_is_lazy_and_supports_aliases(self):
+        calls = 0
+
+        def report() -> str:
+            nonlocal calls
+            calls += 1
+            return "myapp 2.3.4\ntemplate-engine 1.0"
+
+        cli = CLI(
+            name="myapp",
+            version_flags=("-V", "--version"),
+            version_report=report,
+        )
+        assert cli.invoke([]).exit_code == 0
+        assert calls == 0
+        result = cli.invoke(["-V"])
+        assert result.output == "myapp 2.3.4\ntemplate-engine 1.0\n"
+        assert calls == 1

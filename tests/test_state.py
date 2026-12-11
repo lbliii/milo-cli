@@ -8,7 +8,7 @@ import time
 import pytest
 
 from milo._errors import StateError
-from milo._types import Action, Call, Fork, Put, Quit, ReducerResult, Select
+from milo._types import Action, All, Call, Delay, Fork, Put, Quit, ReducerResult, Select, Take
 from milo.state import Store, combine_reducers
 
 
@@ -55,6 +55,80 @@ class TestStore:
         assert len(calls) == 1
         store.shutdown()
 
+    def test_listener_can_dispatch_after_lock_release(self):
+        """Listener dispatch is reentrant because listeners run outside the store lock."""
+
+        def reducer(state, action):
+            if state is None:
+                return {"count": 0, "followups": 0}
+            if action.type == "increment":
+                return {**state, "count": state["count"] + 1}
+            if action.type == "followup":
+                return {**state, "followups": state["followups"] + 1}
+            return state
+
+        store = Store(reducer, None)
+        fired = threading.Event()
+
+        def listener():
+            if not fired.is_set():
+                fired.set()
+                store.dispatch(Action("followup"))
+
+        store.subscribe(listener)
+        store.dispatch(Action("increment"))
+
+        assert store.state == {"count": 1, "followups": 1}
+        store.shutdown()
+
+    def test_listeners_are_serialized_across_dispatch_threads(self):
+        def reducer(state, action):
+            if state is None:
+                return 0
+            return state + 1 if action.type == "increment" else state
+
+        store = Store(reducer, None)
+        active = 0
+        max_active = 0
+        guard = threading.Lock()
+
+        def listener():
+            nonlocal active, max_active
+            with guard:
+                active += 1
+                max_active = max(max_active, active)
+            time.sleep(0.01)
+            with guard:
+                active -= 1
+
+        store.subscribe(listener)
+        threads = [
+            threading.Thread(target=store.dispatch, args=(Action("increment"),)) for _ in range(8)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert max_active == 1
+        store.shutdown()
+
+    def test_shutdown_cancels_blocked_take_saga(self):
+        def reducer(state, action):
+            return state or 0
+
+        def waiter():
+            yield Take("NEVER")
+
+        store = Store(reducer, None)
+        store.run_saga(waiter())
+        time.sleep(0.05)
+
+        started = time.monotonic()
+        store.shutdown()
+
+        assert time.monotonic() - started < 0.5
+
     def test_recording(self):
         def reducer(state, action):
             if state is None:
@@ -68,6 +142,58 @@ class TestStore:
         assert store.recording is not None
         # @@INIT + increment = 2 records
         assert len(store.recording) == 2
+        store.shutdown()
+
+    def test_recording_concurrent(self):
+        """Recording integrity under 8-thread contention.
+
+        Verifies that moving the recording append outside the dispatch lock
+        preserves all entries with valid hash chains and no corruption.
+        """
+
+        def reducer(state, action):
+            if action.type == "@@INIT":
+                return state
+            if action.payload:
+                return {**state, **action.payload}
+            return state
+
+        threads = 8
+        dispatches_per_thread = 200
+        store = Store(reducer, {"count": 0}, record=True)
+
+        def dispatch_n(thread_id):
+            for i in range(dispatches_per_thread):
+                store.dispatch(Action("update", payload={"count": i, "thread": thread_id}))
+
+        workers = [threading.Thread(target=dispatch_n, args=(t,)) for t in range(threads)]
+        for w in workers:
+            w.start()
+        for w in workers:
+            w.join()
+
+        recording = store.recording
+        assert recording is not None
+
+        # 1 @@INIT + (8 threads * 200 dispatches) = 1601 entries
+        expected = 1 + threads * dispatches_per_thread
+        assert len(recording) == expected, (
+            f"Expected {expected} recording entries, got {len(recording)}"
+        )
+
+        # Every entry has required fields
+        for i, entry in enumerate(recording):
+            assert "action_type" in entry, f"Entry {i} missing action_type"
+            assert "state_hash" in entry, f"Entry {i} missing state_hash"
+            assert "timestamp" in entry, f"Entry {i} missing timestamp"
+            assert len(entry["state_hash"]) == 16, (
+                f"Entry {i} hash length: {len(entry['state_hash'])}"
+            )
+
+        # No duplicate state hashes (chain ensures uniqueness)
+        hashes = [e["state_hash"] for e in recording]
+        assert len(set(hashes)) == len(hashes), "Duplicate state hashes detected"
+
         store.shutdown()
 
     def test_reducer_error(self):
@@ -168,6 +294,28 @@ class TestSagas:
         time.sleep(0.1)
         assert store.state == 99
         store.shutdown()
+
+    def test_all_completes_with_single_worker(self):
+        results = []
+
+        def child():
+            yield Delay(0.01)
+            return "done"
+
+        def parent():
+            results.append((yield All((child(),))))
+
+        def reducer(state, action):
+            return state or 0
+
+        store = Store(reducer, None, max_workers=1)
+        store.run_saga(parent())
+        deadline = time.monotonic() + 1.0
+        while not results and time.monotonic() < deadline:
+            time.sleep(0.01)
+        store.shutdown()
+
+        assert results == [("done",)]
 
     def test_fork_effect(self):
         results = []

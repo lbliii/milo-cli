@@ -1,37 +1,24 @@
-"""Shared JSON-RPC output helpers for mcp.py and gateway.py."""
+"""Backwards-compatible names for ``milo.jsonrpc``.
 
-from __future__ import annotations
+New code should import from ``milo.jsonrpc``.
+"""
 
-import json
-import sys
-from typing import Any
+from milo import jsonrpc as _public
 
-MCP_VERSION = "2025-11-25"
+MCP_PROTOCOL_VERSION_META_KEY = _public.MCP_PROTOCOL_VERSION_META_KEY
+MCP_VERSION = _public.MCP_VERSION
+SUPPORTED_MCP_VERSIONS = _public.SUPPORTED_MCP_VERSIONS
+UNSUPPORTED_PROTOCOL_VERSION = _public.UNSUPPORTED_PROTOCOL_VERSION
+_client_progress_token = _public.client_progress_token
+_parse_request = _public.parse_request
+_stderr = _public.log_stderr
+_write_error = _public.write_error
+_write_notification = _public.write_notification
+_write_result = _public.write_result
 
-
-def _write_result(req_id: Any, result: dict[str, Any]) -> None:
-    response = {"jsonrpc": "2.0", "id": req_id, "result": result}
-    sys.stdout.write(json.dumps(response) + "\n")
-    sys.stdout.flush()
-
-
-def _write_error(req_id: Any, code: int, message: str) -> None:
-    response = {
-        "jsonrpc": "2.0",
-        "id": req_id,
-        "error": {"code": code, "message": message},
-    }
-    sys.stdout.write(json.dumps(response) + "\n")
-    sys.stdout.flush()
-
-
-def _write_notification(method: str, params: dict[str, Any]) -> None:
-    """Write a JSON-RPC notification (no id field, no response expected)."""
-    notification = {"jsonrpc": "2.0", "method": method, "params": params}
-    sys.stdout.write(json.dumps(notification) + "\n")
-    sys.stdout.flush()
-
-
-def _stderr(message: str) -> None:
-    sys.stderr.write(message + "\n")
-    sys.stderr.flush()
+__all__ = [
+    "MCP_PROTOCOL_VERSION_META_KEY",
+    "MCP_VERSION",
+    "SUPPORTED_MCP_VERSIONS",
+    "UNSUPPORTED_PROTOCOL_VERSION",
+]

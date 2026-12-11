@@ -7,7 +7,7 @@ import threading
 
 import pytest
 
-from milo.commands import CLI, CommandDef, LazyCommandDef
+from milo.commands import CLI, CommandDef, LazyCommandDef, LazyImportError
 
 # ---------------------------------------------------------------------------
 # LazyCommandDef basics
@@ -92,7 +92,7 @@ class TestLazyCommandDef:
             "no_colon_here",
             description="Bad path",
         )
-        with pytest.raises(ValueError, match=r"expected 'module\.path:attribute'"):
+        with pytest.raises(LazyImportError, match=r"expected 'module\.path:attribute'"):
             cmd.resolve()
 
     def test_invalid_module(self):
@@ -101,8 +101,13 @@ class TestLazyCommandDef:
             "nonexistent.module:func",
             description="Bad module",
         )
-        with pytest.raises(ModuleNotFoundError):
+        with pytest.raises(LazyImportError, match=r"nonexistent\.module"):
             cmd.resolve()
+        # Original cause is preserved
+        cmd._resolved = None  # reset cache
+        with pytest.raises(LazyImportError) as exc_info:
+            cmd.resolve()
+        assert isinstance(exc_info.value.cause, ModuleNotFoundError)
 
     def test_invalid_attribute(self):
         cmd = LazyCommandDef(
@@ -110,8 +115,12 @@ class TestLazyCommandDef:
             "_lazy_handlers:nonexistent",
             description="Bad attr",
         )
-        with pytest.raises(AttributeError):
+        with pytest.raises(LazyImportError, match="nonexistent"):
             cmd.resolve()
+        cmd._resolved = None
+        with pytest.raises(LazyImportError) as exc_info:
+            cmd.resolve()
+        assert isinstance(exc_info.value.cause, AttributeError)
 
     def test_thread_safety(self):
         cmd = LazyCommandDef(
@@ -176,6 +185,27 @@ class TestCLILazy:
         )
         result = cli.run(["add", "--a", "3", "--b", "7"])
         assert result == 10
+
+    def test_precomputed_schema_can_define_positional_presentation(self):
+        cli = CLI(name="app")
+        cli.lazy_command(
+            "greet",
+            "_lazy_handlers:greet",
+            schema={
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "x-milo-cli": {"kind": "positional", "metavar": "NAME"},
+                    }
+                },
+                "required": ["name"],
+            },
+        )
+
+        result = cli.invoke(["greet", "Lazy"])
+        assert result.exit_code == 0
+        assert result.result == "Hello, Lazy!"
 
     def test_lazy_command_get_command(self):
         cli = CLI(name="app")
@@ -253,6 +283,99 @@ class TestCLILazy:
         finally:
             if was_loaded:
                 sys.modules[mod_name] = saved
+
+
+class TestLazyParserIsolation:
+    @staticmethod
+    def _write_handlers(tmp_path, suffix: str) -> tuple[str, str]:
+        selected = f"selected_{suffix}"
+        broken = f"broken_{suffix}"
+        (tmp_path / f"{selected}.py").write_text(
+            "def run(name: str = 'Milo') -> str:\n    return f'Hello, {name}!'\n"
+        )
+        (tmp_path / f"{broken}.py").write_text("raise RuntimeError('lazy sibling imported')\n")
+        return selected, broken
+
+    @staticmethod
+    def _make_cli(selected: str, broken: str, *, grouped: bool = False) -> CLI:
+        cli = CLI(name="app", description="Lazy app")
+        owner = cli.group("ops", description="Operations") if grouped else cli
+        owner.lazy_command("selected", f"{selected}:run", description="Selected command")
+        owner.lazy_command("broken", f"{broken}:run", description="Broken sibling")
+        return cli
+
+    def test_root_help_does_not_import_lazy_leaves(self, tmp_path, monkeypatch):
+        selected, broken = self._write_handlers(tmp_path, "root")
+        monkeypatch.syspath_prepend(str(tmp_path))
+        cli = self._make_cli(selected, broken)
+
+        result = cli.invoke(["--help"])
+
+        assert result.exit_code == 0
+        assert "selected" in result.output
+        assert selected not in sys.modules
+        assert broken not in sys.modules
+
+    def test_group_help_does_not_import_lazy_leaves(self, tmp_path, monkeypatch):
+        selected, broken = self._write_handlers(tmp_path, "group")
+        monkeypatch.syspath_prepend(str(tmp_path))
+        cli = self._make_cli(selected, broken, grouped=True)
+
+        result = cli.invoke(["ops", "--help"])
+
+        assert result.exit_code == 0
+        assert "selected" in result.output
+        assert selected not in sys.modules
+        assert broken not in sys.modules
+
+    def test_leaf_help_imports_only_selected_leaf(self, tmp_path, monkeypatch):
+        selected, broken = self._write_handlers(tmp_path, "leaf_help")
+        monkeypatch.syspath_prepend(str(tmp_path))
+        cli = self._make_cli(selected, broken, grouped=True)
+
+        result = cli.invoke(["ops", "selected", "--help"])
+
+        assert result.exit_code == 0
+        assert "--name" in result.output
+        assert selected in sys.modules
+        assert broken not in sys.modules
+
+    def test_execution_imports_only_selected_leaf(self, tmp_path, monkeypatch):
+        selected, broken = self._write_handlers(tmp_path, "execution")
+        monkeypatch.syspath_prepend(str(tmp_path))
+        cli = self._make_cli(selected, broken, grouped=True)
+
+        result = cli.invoke(["ops", "selected", "--name", "Ada"])
+
+        assert result.exit_code == 0
+        assert result.result == "Hello, Ada!"
+        assert selected in sys.modules
+        assert broken not in sys.modules
+
+    def test_precomputed_schema_keeps_full_tree_modes_import_free(self):
+        cli = CLI(name="app")
+        cli.lazy_command(
+            "remote",
+            "missing_full_tree_handler:run",
+            description="Remote command",
+            schema={
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+            },
+        )
+
+        llms = cli.invoke(["--llms-txt"])
+        completions = cli.invoke(["--completions", "bash"])
+
+        from milo.mcp import _list_tools
+
+        tools = _list_tools(cli)
+        assert llms.exit_code == 0
+        assert "remote" in llms.output
+        assert completions.exit_code == 0
+        assert "remote" in completions.output
+        assert [tool["name"] for tool in tools] == ["remote"]
+        assert "missing_full_tree_handler" not in sys.modules
 
 
 # ---------------------------------------------------------------------------
@@ -540,8 +663,8 @@ class TestDisplayResult:
         assert result.output == ""
         assert result.result == {"status": "ok", "count": 42}
 
-    def test_display_result_false_allows_json(self):
-        """display_result=False still outputs with --format json."""
+    def test_display_result_false_suppresses_json(self):
+        """display_result=False suppresses output in all formats including JSON."""
         cli = CLI(name="app")
 
         @cli.command("info", display_result=False)
@@ -549,7 +672,8 @@ class TestDisplayResult:
             return {"status": "ok"}
 
         result = cli.invoke(["info", "--format", "json"])
-        assert '"status"' in result.output
+        assert result.output == ""
+        assert result.result == {"status": "ok"}
 
     def test_display_result_true_default(self):
         """By default, display_result=True and output is shown."""
@@ -579,6 +703,62 @@ class TestDisplayResult:
 # ---------------------------------------------------------------------------
 # MCP with lazy commands
 # ---------------------------------------------------------------------------
+
+
+class TestLazyImportFailureGraceful:
+    """Broken lazy commands degrade gracefully instead of crashing."""
+
+    def test_help_still_works_with_broken_lazy(self):
+        """--help should list the command even if its import fails."""
+        cli = CLI(name="app")
+        cli.lazy_command(
+            "broken",
+            "nonexistent.module:func",
+            description="This is broken",
+        )
+        # build_parser should warn but not crash
+        import warnings
+
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            cli.build_parser()
+            assert any("broken" in str(warn.message) for warn in w)
+
+    def test_dispatch_shows_error_for_broken_lazy(self):
+        """Running a broken lazy command should print an error, not a traceback."""
+        cli = CLI(name="app")
+        cli.lazy_command(
+            "broken",
+            "nonexistent.module:func",
+            description="This is broken",
+            schema={"type": "object", "properties": {}},
+        )
+        result = cli.invoke(["broken"])
+        assert (
+            result.exit_code != 0
+            or "error" in result.stderr.lower()
+            or "failed to import" in result.stderr.lower()
+        )
+
+    def test_mcp_list_skips_broken_lazy(self):
+        """MCP tools/list should skip commands that fail to import."""
+        from milo.mcp import _list_tools
+
+        cli = CLI(name="app")
+
+        @cli.command("good", description="Works fine")
+        def good() -> str:
+            return "ok"
+
+        cli.lazy_command(
+            "broken",
+            "nonexistent.module:func",
+            description="This is broken",
+        )
+        tools = _list_tools(cli)
+        tool_names = [t["name"] for t in tools]
+        assert "good" in tool_names
+        assert "broken" not in tool_names
 
 
 class TestMCPLazy:

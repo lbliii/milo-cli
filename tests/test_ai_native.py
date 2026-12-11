@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from milo._errors import InputError
 from milo._mcp_router import dispatch as _mcp_dispatch
 from milo.commands import CLI, CommandDef, InvokeResult
 from milo.context import Context
@@ -47,7 +48,7 @@ class TestFunctionToSchema:
 
         schema = function_to_schema(func)
         assert schema["properties"]["name"]["type"] == "string"
-        assert "required" not in schema
+        assert schema["required"] == ["name"]
 
     def test_list_type(self):
         def func(tags: list[str]):
@@ -87,6 +88,13 @@ class TestFormatOutput:
         assert "name" in out
         assert "Alice" in out
 
+    def test_plain_dict_aligns_wide_keys_by_display_cells(self):
+        from milo._cells import cell_width
+
+        out = format_output({"界": "wide", "aa": "ascii"})
+        lines = out.splitlines()
+        assert cell_width(lines[0].split("wide")[0]) == cell_width(lines[1].split("ascii")[0])
+
     def test_plain_list(self):
         out = format_output([{"a": 1}, {"a": 2}])
         assert "1" in out
@@ -112,8 +120,34 @@ class TestFormatOutput:
         assert "Alice" in out
         assert "Bob" in out
 
+    def test_table_fallback_aligns_wide_cells(self, monkeypatch):
+        import builtins
+
+        from milo.output import _format_table
+
+        original_import = builtins.__import__
+
+        def fake_import(name, *args, **kwargs):
+            if name == "kida":
+                raise ImportError(name)
+            return original_import(name, *args, **kwargs)
+
+        monkeypatch.setattr(builtins, "__import__", fake_import)
+        out = _format_table([{"glyph": "界", "value": "wide"}, {"glyph": "aa", "value": "ascii"}])
+        lines = out.splitlines()
+        from milo._cells import cell_width
+
+        assert cell_width(lines[2].split("wide")[0]) == cell_width(lines[3].split("ascii")[0])
+
     def test_table_empty(self):
         assert format_output([], fmt="table") == "(empty)"
+
+    def test_template_fallback_warns(self):
+        from milo.output import _format_template
+
+        with pytest.warns(UserWarning, match="failed to load"):
+            result = _format_template({"key": "val"}, "nonexistent.kida")
+        assert "key" in result
 
 
 # ---------------------------------------------------------------------------
@@ -183,10 +217,12 @@ class TestCLI:
         cli = self._make_cli()
         assert cli.call("add", a=3, b=4) == 7
 
-    def test_call_filters_extra_kwargs(self):
+    def test_call_rejects_extra_kwargs(self):
         cli = self._make_cli()
-        # Extra kwargs should be ignored
-        assert cli.call("greet", name="Hi", extra="ignored") == "Hello, Hi!"
+        with pytest.raises(InputError) as exc_info:
+            cli.call("greet", name="Hi", extra="ignored")
+        assert exc_info.value.context["reason"] == "unexpected_argument"
+        assert exc_info.value.argument == "extra"
 
     def test_run_dispatches(self):
         cli = self._make_cli()
@@ -246,6 +282,12 @@ class TestMCP:
         assert result["protocolVersion"] == "2025-11-25"
         assert result["capabilities"]["tools"] == {}
 
+    def test_server_discover(self):
+        cli = self._make_cli()
+        result = _mcp_dispatch(_CLIHandler(cli), "server/discover", {})
+        assert result["supportedVersions"] == ["2025-11-25"]
+        assert result["capabilities"]["tools"] == {}
+
     def test_list_tools(self):
         cli = self._make_cli()
         tools = _list_tools(cli)
@@ -271,6 +313,58 @@ class TestMCP:
         assert result["isError"] is True
         assert "boom" in result["content"][0]["text"]
 
+    def test_call_tool_missing_arg_reports_argument(self):
+        cli = self._make_cli()
+        result = _call_tool(cli, {"name": "greet", "arguments": {}})
+        assert result["isError"] is True
+        assert result["errorData"]["argument"] == "name"
+        assert result["errorData"]["reason"] == "missing_required_argument"
+        assert result["errorData"]["tool"] == "greet"
+        assert "schema" in result["errorData"]
+
+    def test_call_tool_unexpected_arg_reports_argument(self):
+        cli = self._make_cli()
+        result = _call_tool(cli, {"name": "greet", "arguments": {"name": "A", "bogus": 1}})
+        assert result["isError"] is True
+        assert result["errorData"]["argument"] == "bogus"
+        assert result["errorData"]["reason"] == "unexpected_argument"
+        assert result["errorData"]["errorCode"] == "M-INP-005"
+
+    def test_call_tool_cannot_spoof_host_context(self):
+        cli = self._make_cli()
+        result = _call_tool(
+            cli,
+            {"name": "greet", "arguments": {"name": "A", "ctx": {"interactive": True}}},
+        )
+        assert result["isError"] is True
+        assert result["errorData"]["argument"] == "ctx"
+        assert result["errorData"]["reason"] == "unexpected_argument"
+        assert result["errorData"]["errorCode"] == "M-INP-005"
+
+    def test_call_tool_milo_error_surfaces_argument_context(self):
+        from milo._errors import ErrorCode, MiloError
+
+        cli = CLI(name="t")
+
+        @cli.command("deploy", description="Deploy")
+        def deploy(environment: str) -> str:
+            raise MiloError(
+                ErrorCode.INP_RAW_MODE,
+                "environment must be at least 1 character",
+                argument="environment",
+                constraint={"minLength": 1},
+                suggestion="pass a non-empty environment name",
+            )
+
+        result = _call_tool(cli, {"name": "deploy", "arguments": {"environment": ""}})
+        assert result["isError"] is True
+        data = result["errorData"]
+        assert data["argument"] == "environment"
+        assert data["constraint"] == {"minLength": 1}
+        assert data["example"] == "x"
+        assert data["errorCode"] == "M-INP-001"
+        assert data["suggestion"] == "pass a non-empty environment name"
+
     def test_unknown_method(self):
         cli = self._make_cli()
         with pytest.raises(ValueError, match="Unknown method"):
@@ -295,7 +389,19 @@ class TestLlmsTxt:
         assert "> My tool" in txt
         assert "Version: 2.0" in txt
         assert "**init**" in txt
-        assert "`--name`" in txt
+        assert "`--name` (string, **required**)" in txt
+
+    def test_param_rendering_required_vs_optional(self):
+        cli = CLI(name="app")
+
+        @cli.command("deploy", description="Deploy")
+        def deploy(env: str, version: str = "latest", dry_run: bool = False):
+            pass
+
+        txt = generate_llms_txt(cli)
+        assert "`--env` (string, **required**)" in txt
+        assert '`--version` (string, optional, default: "latest")' in txt
+        assert "`--dry-run` (boolean, optional, default: False)" in txt
 
     def test_tags_create_sections(self):
         cli = CLI(name="app")
@@ -401,6 +507,14 @@ class TestMCPExtended:
     def test_initialize_includes_server_info(self):
         cli = self._make_cli()
         result = _mcp_dispatch(_CLIHandler(cli), "initialize", {})
+        assert result["serverInfo"]["name"] == "test"
+        assert result["serverInfo"]["version"] == "1.0"
+        assert result["serverInfo"]["title"] == "Test CLI"
+        assert result["instructions"] == "Test CLI"
+
+    def test_server_discover_includes_server_info(self):
+        cli = self._make_cli()
+        result = _mcp_dispatch(_CLIHandler(cli), "server/discover", {})
         assert result["serverInfo"]["name"] == "test"
         assert result["serverInfo"]["version"] == "1.0"
         assert result["serverInfo"]["title"] == "Test CLI"
@@ -555,6 +669,15 @@ class TestGateway:
         handler = _GatewayHandler({}, state, {})
         result = _mcp_dispatch(handler, "tools/list", {})
         assert result["tools"] == tools
+
+    def test_handle_method_server_discover(self):
+        from milo.gateway import GatewayState, _GatewayHandler
+
+        state = GatewayState([], {}, [], {}, [], {})
+        handler = _GatewayHandler({}, state, {})
+        result = _mcp_dispatch(handler, "server/discover", {})
+        assert result["supportedVersions"] == ["2025-11-25"]
+        assert result["serverInfo"]["name"] == "milo-gateway"
 
     def test_handle_method_notifications_initialized(self):
         from milo.gateway import GatewayState, _GatewayHandler
@@ -820,10 +943,10 @@ class TestCLIConfirm:
         def delete() -> str:
             return "deleted"
 
-        # Non-interactive stdin -> confirm returns False -> aborted
+        # Non-interactive stdin -> confirm returns False -> exit 130
         if not sys.stdin.isatty():
-            result = cli.run(["delete"])
-            assert result is None
+            with pytest.raises(SystemExit, match="130"):
+                cli.run(["delete"])
             assert "Aborted" in capsys.readouterr().err
 
     def test_confirm_skipped_in_dry_run(self, capsys):
@@ -836,6 +959,64 @@ class TestCLIConfirm:
         # Dry-run skips confirmation gate, runs the command
         result = cli.run(["-n", "delete"])
         assert result == "deleted"
+
+
+class TestDryRunConfirmDefault:
+    def test_dry_run_confirm_returns_default_true(self):
+        from milo.context import Context
+
+        ctx = Context(dry_run=True)
+        assert ctx.confirm("Deploy?", default=True) is True
+
+    def test_dry_run_confirm_returns_default_false(self):
+        from milo.context import Context
+
+        ctx = Context(dry_run=True)
+        assert ctx.confirm("Deploy?", default=False) is False
+
+
+class TestContextInjectionTypeCheck:
+    def test_milo_context_is_injected(self):
+        """milo.context.Context is recognized as a context parameter."""
+        import inspect
+
+        from milo._command_defs import _is_context_param
+        from milo.context import Context
+
+        param = inspect.Parameter(
+            "ctx", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=Context
+        )
+        assert _is_context_param(param) is True
+
+    def test_foreign_context_not_injected(self):
+        """A class named Context from another module is NOT injected."""
+        import inspect
+
+        from milo._command_defs import _is_context_param
+
+        class Context:
+            """A foreign class that happens to be named Context."""
+
+        param = inspect.Parameter(
+            "ctx", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=Context
+        )
+        assert _is_context_param(param) is False
+
+
+class TestBoolFlagHelpText:
+    def test_no_flag_has_help_hint(self, capsys):
+        """Boolean flags with default=True show a disable hint in help."""
+        cli = CLI(name="app")
+
+        @cli.command("build", description="Build the project")
+        def build(minify: bool = True) -> str:
+            return "built"
+
+        with pytest.raises(SystemExit):
+            cli.run(["build", "--help"])
+        out = capsys.readouterr().out
+        assert "--no-minify" in out
+        assert "disable" in out.lower()
 
 
 class TestCLIDidYouMean:
@@ -1179,23 +1360,103 @@ class TestMCPStreaming:
             yield Progress(status="Deploying", step=1, total=2)
             return f"Deployed to {env}"
 
-        # Capture stdout to see progress notifications
+        # Without a client progress token, progress stays on the server.
         captured = io.StringIO()
         with patch("sys.stdout", captured):
             result = _call_tool(cli, {"name": "deploy", "arguments": {"env": "prod"}})
 
-        # Final result should be correct
         assert result["content"][0]["text"] == "Deployed to prod"
         assert "isError" not in result
+        assert captured.getvalue() == ""
 
-        # Progress notifications should have been written
-        lines = captured.getvalue().strip().split("\n")
-        notifications = [json.loads(line) for line in lines]
-        assert len(notifications) == 2
-        assert notifications[0]["method"] == "notifications/progress"
+    def test_streaming_progress_echoes_client_token(self):
+        from milo.streaming import Progress
+
+        cli = CLI(name="test")
+
+        @cli.command("deploy", description="Deploy")
+        def deploy(env: str = "dev"):
+            yield Progress(status="Starting", step=0, total=2)
+            yield Progress(status="Deploying", step=1, total=2)
+            return f"Deployed to {env}"
+
+        captured = io.StringIO()
+        with patch("sys.stdout", captured):
+            result = _call_tool(
+                cli,
+                {
+                    "name": "deploy",
+                    "arguments": {"env": "prod"},
+                    "_meta": {"progressToken": "call-9"},
+                },
+            )
+
+        assert result["content"][0]["text"] == "Deployed to prod"
+        assert "isError" not in result
+        notifications = [json.loads(line) for line in captured.getvalue().splitlines()]
+        assert [note["method"] for note in notifications] == [
+            "notifications/progress",
+            "notifications/progress",
+        ]
         assert notifications[0]["params"]["message"] == "Starting"
         assert notifications[1]["params"]["message"] == "Deploying"
         assert notifications[1]["params"]["progress"] == 1
+        assert [note["params"]["progressToken"] for note in notifications] == [
+            "call-9",
+            "call-9",
+        ]
+
+    def test_streaming_progress_echoes_integer_zero_token(self):
+        from milo.streaming import Progress
+
+        cli = CLI(name="test")
+
+        @cli.command("deploy", description="Deploy")
+        def deploy():
+            yield Progress(status="Starting", step=0, total=1)
+            return "done"
+
+        captured = io.StringIO()
+        with patch("sys.stdout", captured):
+            result = _call_tool(
+                cli,
+                {"name": "deploy", "arguments": {}, "_meta": {"progressToken": 0}},
+            )
+
+        assert result["content"][0]["text"] == "done"
+        notifications = [json.loads(line) for line in captured.getvalue().splitlines()]
+        assert len(notifications) == 1
+        echoed = notifications[0]["params"]["progressToken"]
+        assert echoed == 0
+        assert type(echoed) is int
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {"name": "deploy", "arguments": {}, "_meta": {"progressToken": True}},
+            {"name": "deploy", "arguments": {}, "_meta": {"progressToken": False}},
+            {"name": "deploy", "arguments": {}, "_meta": {"progressToken": 1.5}},
+            {"name": "deploy", "arguments": {}, "_meta": {"progressToken": None}},
+            {"name": "deploy", "arguments": {}, "_meta": "call-9"},
+            {"name": "deploy", "arguments": {}, "progressToken": 0},
+        ],
+    )
+    def test_streaming_progress_ignores_non_token_values(self, params: dict):
+        from milo.streaming import Progress
+
+        cli = CLI(name="test")
+
+        @cli.command("deploy", description="Deploy")
+        def deploy():
+            yield Progress(status="Starting", step=0, total=1)
+            return "done"
+
+        captured = io.StringIO()
+        with patch("sys.stdout", captured):
+            result = _call_tool(cli, params)
+
+        assert result["content"][0]["text"] == "done"
+        assert captured.getvalue() == ""
 
     def test_streaming_with_no_progress(self):
         cli = CLI(name="test")

@@ -1,0 +1,192 @@
+{
+  "versions": {
+    "milo": "0.4.1",
+    "chirp": "0.10.0",
+    "chirp_tag": "v0.10.0",
+    "chirp_commit": "3f80f81d587e81a72dfacc7f7148e79bf1134d99"
+  },
+  "root_help_heading": "chirp — Chirp — A Python web framework for the modern web platform.",
+  "commands": {
+    "new": {
+      "description": "Create a new project",
+      "help_heading": "chirp new - Create a new project",
+      "surfaces": ["cli"],
+      "annotations": {"destructiveHint": true, "openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "name"}},
+          "minimal": {"type": "boolean", "default": false},
+          "stream": {"type": "boolean", "default": false},
+          "sse": {"type": "boolean", "default": false},
+          "shell": {"type": "boolean", "default": false},
+          "ai": {"type": "boolean", "default": false},
+          "with_chirpui": {"type": "boolean", "default": false}
+        },
+        "required": ["name"]
+      }
+    },
+    "run": {
+      "description": "Start dev or production server",
+      "help_heading": "chirp run - Start dev or production server",
+      "surfaces": ["cli"],
+      "annotations": {"openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "app": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "app"}},
+          "host": {"type": "string", "default": null},
+          "port": {"type": "integer", "default": null},
+          "production": {"type": "boolean", "default": false},
+          "workers": {"type": "integer", "default": null},
+          "metrics": {"type": "boolean", "default": false},
+          "rate_limit": {"type": "boolean", "default": false},
+          "queue": {"type": "boolean", "default": false},
+          "sentry_dsn": {"type": "string", "default": null}
+        },
+        "required": ["app"]
+      }
+    },
+    "dev": {
+      "description": "Development server with browser reload on template/CSS changes",
+      "help_heading": "chirp dev - Development server with browser reload on template/CSS changes",
+      "surfaces": ["cli"],
+      "annotations": {"openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "app": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "app"}},
+          "host": {"type": "string", "default": null},
+          "port": {"type": "integer", "default": null},
+          "production": {"type": "boolean", "default": false},
+          "workers": {"type": "integer", "default": null},
+          "metrics": {"type": "boolean", "default": false},
+          "rate_limit": {"type": "boolean", "default": false},
+          "queue": {"type": "boolean", "default": false},
+          "sentry_dsn": {"type": "string", "default": null}
+        },
+        "required": ["app"]
+      }
+    },
+    "check": {
+      "description": "Validate hypermedia contracts",
+      "help_heading": "chirp check - Validate hypermedia contracts",
+      "surfaces": ["cli", "mcp", "llms"],
+      "annotations": {"readOnlyHint": true, "openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "app": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "app"}},
+          "warnings_as_errors": {"type": "boolean", "default": false},
+          "coverage": {"type": "boolean", "default": false},
+          "deploy": {"type": "boolean", "default": false},
+          "json": {"type": "boolean", "default": false},
+          "baseline": {"type": "string", "default": null},
+          "include_info": {"type": "boolean", "default": false}
+        },
+        "required": ["app"]
+      }
+    },
+    "diff": {
+      "description": "Diff hypermedia contracts against a git base ref",
+      "help_heading": "chirp diff - Diff hypermedia contracts against a git base ref",
+      "surfaces": ["cli", "mcp", "llms"],
+      "annotations": {"readOnlyHint": true, "openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "app": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "app"}},
+          "base": {"type": "string", "x-milo-cli": {"kind": "option", "metavar": "REF"}},
+          "json": {"type": "boolean", "default": false},
+          "warnings_as_errors": {"type": "boolean", "default": false},
+          "deploy": {"type": "boolean", "default": false},
+          "include_info": {"type": "boolean", "default": false}
+        },
+        "required": ["app", "base"]
+      }
+    },
+    "routes": {
+      "description": "List registered routes",
+      "help_heading": "chirp routes - List registered routes",
+      "surfaces": ["cli", "mcp", "llms"],
+      "annotations": {"readOnlyHint": true, "openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "app": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "app"}}
+        },
+        "required": ["app"]
+      }
+    },
+    "security-check": {
+      "description": "Audit app config against OWASP security checklist",
+      "help_heading": "chirp security-check - Audit app config against OWASP security checklist",
+      "surfaces": ["cli"],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "app": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "app"}}
+        },
+        "required": ["app"]
+      }
+    },
+    "freeze": {
+      "description": "Render routes to static HTML files",
+      "help_heading": "chirp freeze - Render routes to static HTML files",
+      "surfaces": ["cli"],
+      "annotations": {"destructiveHint": true, "openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "app": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "app"}},
+          "output": {"type": "string", "x-milo-cli": {"kind": "positional", "metavar": "output"}},
+          "exclude": {"type": "array", "items": {"type": "string"}, "minItems": 1, "default": null, "x-milo-cli": {"kind": "option", "metavar": "EXCLUDE"}}
+        },
+        "required": ["app", "output"]
+      }
+    },
+    "makemigrations": {
+      "description": "Auto-generate schema migration from SQL diff",
+      "help_heading": "chirp makemigrations - Auto-generate schema migration from SQL diff",
+      "surfaces": ["cli"],
+      "annotations": {"destructiveHint": true, "openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "db": {"type": "string", "x-milo-cli": {"kind": "option", "metavar": "DB"}},
+          "schema": {"type": "string", "x-milo-cli": {"kind": "option", "metavar": "SCHEMA"}},
+          "migrations_dir": {"type": "string", "default": "migrations", "x-milo-cli": {"kind": "option", "metavar": "MIGRATIONS_DIR"}}
+        },
+        "required": ["db", "schema"]
+      }
+    },
+    "migrate": {
+      "description": "Apply pending schema migrations (one-shot deploy job)",
+      "help_heading": "chirp migrate - Apply pending schema migrations (one-shot deploy job)",
+      "surfaces": ["cli"],
+      "annotations": {"destructiveHint": true, "idempotentHint": true, "openWorldHint": true},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "db": {"type": "string", "x-milo-cli": {"kind": "option", "metavar": "DB"}},
+          "migrations_dir": {"type": "string", "default": "migrations", "x-milo-cli": {"kind": "option", "metavar": "MIGRATIONS_DIR"}}
+        },
+        "required": ["db"]
+      }
+    },
+    "shapes-codegen": {
+      "description": "Suggest @shape decorators and audit Shape drift",
+      "help_heading": "chirp shapes-codegen - Suggest @shape decorators and audit Shape drift",
+      "surfaces": ["cli"],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "path": {"type": "string", "default": ".", "x-milo-cli": {"kind": "positional", "metavar": "path"}},
+          "dry_run": {"type": "boolean", "default": false},
+          "audit": {"type": "boolean", "default": false},
+          "migrations": {"type": "string", "default": "migrations", "x-milo-cli": {"kind": "option", "metavar": "MIGRATIONS_DIR"}}
+        }
+      }
+    }
+  }
+}

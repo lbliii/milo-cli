@@ -76,7 +76,7 @@
 
 {#- ── Command row: name + aliases + description + tags ─────────────── -#}
 {%- def command_row(name, description="", aliases=[], tags=[]) -%}
-  {{ name | green | bold }}{% if aliases %} {{ ("(" ~ aliases | join(", ") ~ ")") | dim }}{% endif %}{{ " " * (20 - name | length) }}{{ description }}{% if tags %} {{ tag_list(tags) }}{% endif %}
+  {{ name | green | bold }}{% if aliases %} {{ ("(" ~ aliases | join(", ") ~ ")") | dim }}{% endif %}{{ "" | cell_pad([20 - (name | cell_width), 0] | max) }}{{ description }}{% if tags %} {{ tag_list(tags) }}{% endif %}
 {%- enddef -%}
 
 {#- ── Header/banner ────────────────────────────────────────────────── -#}
@@ -138,34 +138,37 @@
 {%- def header_box(name, version="", description="") -%}
 {%- set b = box.round -%}
 {%- set title = name ~ (" " ~ version if version else "") -%}
-{%- set width = [title | length + 2, 40] | max -%}
+{%- set width = [title | cell_width + 2, 40] | max -%}
 {{ b.tl }}{{ b.h * width }}{{ b.tr }}
-{{ b.v }} {{ title | bold | cyan | pad(width - 1) }}{{ b.v }}
+{{ b.v }} {{ title | bold | cyan | cell_fit(width - 1) }}{{ b.v }}
 {%- if description %}
-{{ b.v }} {{ description | pad(width - 1) }}{{ b.v }}
+{{ b.v }} {{ description | cell_fit(width - 1) }}{{ b.v }}
 {%- endif %}
 {{ b.bl }}{{ b.h * width }}{{ b.br }}
 {%- enddef -%}
 
 {#- ── Panel: bordered box with optional title ─────────────────────── -#}
 {%- def panel(content, title="", border="round") -%}
-{%- set b = box[border] | default(box.round) -%}
+{%- match border -%}
+{%- case "ascii" -%}{%- set b = box.ascii -%}
+{%- case "double" -%}{%- set b = box.double -%}
+{%- case "heavy" -%}{%- set b = box.heavy -%}
+{%- case "light" -%}{%- set b = box.light -%}
+{%- case _ -%}{%- set b = box.round -%}
+{%- endmatch -%}
 {%- set lines = content.splitlines() -%}
-{%- set max_len = 0 -%}
-{%- for line in lines -%}
-{%- set line_len = line | length -%}
-{%- if line_len > max_len -%}{%- set max_len = line_len -%}{%- endif -%}
-{%- endfor -%}
-{%- set inner_w = [max_len + 2, 20] | max -%}
+{%- set max_len = content | max_cell_width -%}
+{%- set title_w = ((" " ~ title ~ " ") | cell_width) + 1 if title else 0 -%}
+{%- set inner_w = [max_len + 2, title_w, 20] | max -%}
 {%- if title -%}
 {%- set title_str = " " ~ title ~ " " -%}
-{%- set remaining = inner_w - (title_str | length) -%}
-{{ b.tl }}{{ b.h }}{{ title_str | bold }}{{ b.h * [remaining, 1] | max }}{{ b.tr }}
+{%- set remaining = inner_w - (title_str | cell_width) - 1 -%}
+{{ b.tl }}{{ b.h }}{{ title_str | bold }}{{ b.h * ([remaining, 1] | max) }}{{ b.tr }}
 {%- else -%}
 {{ b.tl }}{{ b.h * inner_w }}{{ b.tr }}
 {%- endif -%}
 {%- for line in lines %}
-{{ b.v }} {{ line | pad(inner_w - 2) }} {{ b.v }}
+{{ b.v }} {{ line | cell_fit(inner_w - 2) }} {{ b.v }}
 {%- endfor %}
 {{ b.bl }}{{ b.h * inner_w }}{{ b.br }}
 {%- enddef -%}
@@ -194,19 +197,108 @@
 {{ panel(content | trim, title=title) }}
 {%- enddef -%}
 
+{#- ── Phase detail: bordered log panel for a single phase ────────── -#}
+{%- def phase_detail(phase, log_scroll=0, log_height=10, auto_follow=true) -%}
+{%- set b = box.round -%}
+{%- set title = phase.name ~ (" (FAILED)" if phase.status == "failed" else "") -%}
+{%- set title_str = " " ~ title ~ " " -%}
+{%- set inner_w = 50 -%}
+{%- set hdr_fill = [inner_w - (title_str | cell_width) - 1, 0] | max -%}
+{{ b.tl }}{{ b.h }}{{ title_str | bold }}{{ b.h * hdr_fill }}{{ b.tr }}
+{%- if phase.logs -%}
+{%- set visible_start = log_scroll -%}
+{%- set visible_end = log_scroll + log_height -%}
+{%- if visible_start > 0 %}
+{{ b.v }} {{ ("... " ~ (visible_start | string) ~ " more above") | dim | cell_fit(inner_w - 2) }} {{ b.v }}
+{%- endif -%}
+{%- for entry in phase.logs[visible_start:visible_end] %}
+{%- if entry.stream == "stderr" %}
+{{ b.v }} {{ entry.line | yellow | cell_fit(inner_w - 2) }} {{ b.v }}
+{%- else %}
+{{ b.v }} {{ entry.line | cell_fit(inner_w - 2) }} {{ b.v }}
+{%- endif -%}
+{%- endfor -%}
+{%- if (phase.logs | length) > visible_end %}
+{{ b.v }} {{ ("... " ~ ((phase.logs | length) - visible_end) | string ~ " more below") | dim | cell_fit(inner_w - 2) }} {{ b.v }}
+{%- endif -%}
+{%- if auto_follow %}
+{{ b.v }} {{ "[AUTO]" | dim | cell_fit(inner_w - 2) }} {{ b.v }}
+{%- endif -%}
+{%- if phase.status == "failed" and phase.error %}
+{{ b.v }} {{ "" | cell_fit(inner_w - 2) }} {{ b.v }}
+{{ b.v }} {{ ("Error: " ~ phase.error) | red | cell_fit(inner_w - 2) }} {{ b.v }}
+{%- endif %}
+{%- else -%}
+{%- if phase.status == "failed" and phase.error %}
+{{ b.v }} {{ ("Error: " ~ phase.error) | red | cell_fit(inner_w - 2) }} {{ b.v }}
+{%- else %}
+{{ b.v }} {{ "No output captured." | dim | cell_fit(inner_w - 2) }} {{ b.v }}
+{%- endif %}
+{%- endif %}
+{{ b.bl }}{{ b.h * inner_w }}{{ b.br }}
+{%- enddef -%}
+
+{#- ── Pipeline detail: interactive TUI with cursor + detail pane ──── -#}
+{%- def pipeline_detail(state) -%}
+{%- set ps = state.pipeline -%}
+{%- for phase in ps.phases -%}
+{%- set is_selected = loop.index0 == state.selected_phase -%}
+{%- match phase.status -%}
+{%- case "completed" -%}
+{%- if is_selected %}  {{ icons.arrow_r | cyan }} {{ icons.check | green }} {% else %}    {{ icons.check | green }} {% endif -%}
+{{ phase.name | bold }}{{ "" | cell_pad([16 - (phase.name | cell_width), 1] | max) }}{{ format_time(phase.elapsed) | dim }}
+{% case "running" -%}
+{%- if is_selected %}  {{ icons.arrow_r | cyan }} {{ icons.dot | cyan | bold }} {% else %}    {{ icons.dot | cyan | bold }} {% endif -%}
+{{ phase.name | bold | cyan }}{{ "" | cell_pad([16 - (phase.name | cell_width), 1] | max) }}{{ "..." | dim }}
+{% case "failed" -%}
+{%- if is_selected %}  {{ icons.arrow_r | cyan }} {{ icons.cross | red | bold }} {% else %}    {{ icons.cross | red | bold }} {% endif -%}
+{{ phase.name | bold | red }}{{ "" | cell_pad([16 - (phase.name | cell_width), 1] | max) }}{{ phase.error | dim }}
+{% case _ -%}
+{%- if is_selected %}  {{ icons.arrow_r | cyan }} {{ icons.dot | dim }} {% else %}    {{ icons.dot | dim }} {% endif -%}
+{{ phase.name | dim }}
+{% endmatch -%}
+{%- if state.expanded and is_selected %}
+{{ phase_detail(phase, state.log_scroll, state.log_height, state.auto_follow) }}
+{% flush %}
+{% endif -%}
+{% flush %}
+{%- endfor -%}
+{%- match ps.status -%}
+{%- case "running" -%}
+{%- set pct = [[0, (ps.progress * 100) | int] | max, 100] | min -%}
+{%- set filled = [[0, pct // 2] | max, 50] | min -%}
+
+  {{ ("█" * filled ~ "░" * (50 - filled)) | cyan }}  {{ pct }}%
+{%- case "completed" -%}
+
+  {{ ("█" * 50) | green }}  {{ "done" | bold | green }} {{ format_time(ps.elapsed) | dim }}
+{%- case "failed" -%}
+
+  {{ "pipeline failed" | red | bold }}
+{%- endmatch %}
+{% flush %}
+
+{%- if state.expanded -%}
+{{ key_hints([{"key": "↑↓", "action": "scroll"}, {"key": "⏎", "action": "collapse"}, {"key": "f", "action": "follow"}, {"key": "q", "action": "quit"}]) }}
+{%- else -%}
+{{ key_hints([{"key": "↑↓", "action": "select"}, {"key": "⏎", "action": "expand"}, {"key": "q", "action": "quit"}]) }}
+{%- endif -%}
+{%- enddef -%}
+
 {#- ── Pipeline progress: phase list with status + progress bar ───── -#}
 {%- def pipeline_progress(state) -%}
 {%- for phase in state.phases -%}
 {%- match phase.status -%}
 {%- case "completed" -%}
-  {{ icons.check | green }} {{ phase.name | bold }}{{ " " * ([16 - (phase.name | length), 1] | max) }}{{ format_time(phase.elapsed) | dim }}
+  {{ icons.check | green }} {{ phase.name | bold }}{{ "" | cell_pad([16 - (phase.name | cell_width), 1] | max) }}{{ format_time(phase.elapsed) | dim }}
 {% case "running" -%}
-  {{ icons.dot | cyan | bold }} {{ phase.name | bold | cyan }}{{ " " * ([16 - (phase.name | length), 1] | max) }}{{ "..." | dim }}
+  {{ icons.dot | cyan | bold }} {{ phase.name | bold | cyan }}{{ "" | cell_pad([16 - (phase.name | cell_width), 1] | max) }}{{ "..." | dim }}
 {% case "failed" -%}
-  {{ icons.cross | red | bold }} {{ phase.name | bold | red }}{{ " " * ([16 - (phase.name | length), 1] | max) }}{{ phase.error | dim }}
+  {{ icons.cross | red | bold }} {{ phase.name | bold | red }}{{ "" | cell_pad([16 - (phase.name | cell_width), 1] | max) }}{{ phase.error | dim }}
 {% case _ -%}
   {{ icons.dot | dim }} {{ phase.name | dim }}
 {% endmatch -%}
+{% flush %}
 {%- endfor -%}
 {%- match state.status -%}
 {%- case "running" -%}
@@ -221,4 +313,5 @@
 
   {{ "pipeline failed" | red | bold }}
 {%- endmatch -%}
+{% flush %}
 {%- enddef -%}

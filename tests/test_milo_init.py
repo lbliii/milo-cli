@@ -2,7 +2,18 @@
 
 from __future__ import annotations
 
+import pickle
+import types as stdlib_types
+
 import pytest
+
+import milo
+import milo._errors as legacy_errors
+import milo._types as legacy_types
+import milo.errors as errors
+import milo.input._reader as reader
+import milo.schema
+import milo.types as types
 
 
 class TestLazyImports:
@@ -10,7 +21,7 @@ class TestLazyImports:
         import milo
 
         Action = milo.Action
-        from milo._types import Action as RealAction
+        from milo.types import Action as RealAction
 
         assert Action is RealAction
 
@@ -18,7 +29,7 @@ class TestLazyImports:
         import milo
 
         Key = milo.Key
-        from milo._types import Key as RealKey
+        from milo.types import Key as RealKey
 
         assert Key is RealKey
 
@@ -29,133 +40,133 @@ class TestLazyImports:
 
     def test_app_status_accessible(self):
         import milo
-        from milo._types import AppStatus
+        from milo.types import AppStatus
 
         assert milo.AppStatus is AppStatus
 
     def test_render_target_accessible(self):
         import milo
-        from milo._types import RenderTarget
+        from milo.types import RenderTarget
 
         assert milo.RenderTarget is RenderTarget
 
     def test_field_type_accessible(self):
         import milo
-        from milo._types import FieldType
+        from milo.types import FieldType
 
         assert milo.FieldType is FieldType
 
     def test_field_spec_accessible(self):
         import milo
-        from milo._types import FieldSpec
+        from milo.types import FieldSpec
 
         assert milo.FieldSpec is FieldSpec
 
     def test_field_state_accessible(self):
         import milo
-        from milo._types import FieldState
+        from milo.types import FieldState
 
         assert milo.FieldState is FieldState
 
     def test_form_state_accessible(self):
         import milo
-        from milo._types import FormState
+        from milo.types import FormState
 
         assert milo.FormState is FormState
 
     def test_screen_accessible(self):
         import milo
-        from milo._types import Screen
+        from milo.types import Screen
 
         assert milo.Screen is Screen
 
     def test_transition_accessible(self):
         import milo
-        from milo._types import Transition
+        from milo.types import Transition
 
         assert milo.Transition is Transition
 
     def test_reducer_result_accessible(self):
         import milo
-        from milo._types import ReducerResult
+        from milo.types import ReducerResult
 
         assert milo.ReducerResult is ReducerResult
 
     def test_call_accessible(self):
         import milo
-        from milo._types import Call
+        from milo.types import Call
 
         assert milo.Call is Call
 
     def test_put_accessible(self):
         import milo
-        from milo._types import Put
+        from milo.types import Put
 
         assert milo.Put is Put
 
     def test_select_accessible(self):
         import milo
-        from milo._types import Select
+        from milo.types import Select
 
         assert milo.Select is Select
 
     def test_fork_accessible(self):
         import milo
-        from milo._types import Fork
+        from milo.types import Fork
 
         assert milo.Fork is Fork
 
     def test_delay_accessible(self):
         import milo
-        from milo._types import Delay
+        from milo.types import Delay
 
         assert milo.Delay is Delay
 
     def test_builtin_actions_accessible(self):
         import milo
-        from milo._types import BUILTIN_ACTIONS
+        from milo.types import BUILTIN_ACTIONS
 
         assert milo.BUILTIN_ACTIONS is BUILTIN_ACTIONS
 
     def test_milo_error_accessible(self):
         import milo
-        from milo._errors import MiloError
+        from milo.errors import MiloError
 
         assert milo.MiloError is MiloError
 
     def test_input_error_accessible(self):
         import milo
-        from milo._errors import InputError
+        from milo.errors import InputError
 
         assert milo.InputError is InputError
 
     def test_state_error_accessible(self):
         import milo
-        from milo._errors import StateError
+        from milo.errors import StateError
 
         assert milo.StateError is StateError
 
     def test_form_error_accessible(self):
         import milo
-        from milo._errors import FormError
+        from milo.errors import FormError
 
         assert milo.FormError is FormError
 
     def test_app_error_accessible(self):
         import milo
-        from milo._errors import AppError
+        from milo.errors import AppError
 
         assert milo.AppError is AppError
 
     def test_flow_error_accessible(self):
         import milo
-        from milo._errors import FlowError
+        from milo.errors import FlowError
 
         assert milo.FlowError is FlowError
 
     def test_error_code_accessible(self):
         import milo
-        from milo._errors import ErrorCode
+        from milo.errors import ErrorCode
 
         assert milo.ErrorCode is ErrorCode
 
@@ -239,7 +250,7 @@ class TestLazyImports:
 
     def test_quit_accessible(self):
         import milo
-        from milo._types import Quit
+        from milo.types import Quit
 
         assert milo.Quit is Quit
 
@@ -273,6 +284,11 @@ class TestLazyImports:
         assert "Action" in milo.__all__
         assert "App" in milo.__all__
         assert "Store" in milo.__all__
+
+    def test_lazy_import_manifest_matches_all_exports(self):
+        import milo
+
+        assert set(milo._LAZY_IMPORTS) == set(milo.__all__)
 
 
 class TestNewExports:
@@ -320,3 +336,128 @@ class TestNewExports:
         import milo
 
         assert hasattr(milo, "install_completions")
+
+
+def _unpickle(blob: bytes):
+    return pickle.loads(blob)  # noqa: S301
+
+
+_TYPE_NAMES = (
+    "BUILTIN_ACTIONS",
+    "Action",
+    "All",
+    "AppStatus",
+    "Batch",
+    "Call",
+    "Cmd",
+    "Debounce",
+    "Delay",
+    "FieldSpec",
+    "FieldState",
+    "FieldType",
+    "Fork",
+    "FormState",
+    "Key",
+    "Put",
+    "Quit",
+    "Race",
+    "ReducerResult",
+    "RenderTarget",
+    "Retry",
+    "Screen",
+    "Select",
+    "Sequence",
+    "SpecialKey",
+    "Take",
+    "TakeEvery",
+    "TakeLatest",
+    "TickCmd",
+    "Timeout",
+    "Transition",
+    "TryCall",
+    "ViewState",
+    "compact_cmds",
+)
+_ERROR_NAMES = (
+    "AppError",
+    "ConfigError",
+    "DevError",
+    "ErrorCode",
+    "FlowError",
+    "FormError",
+    "InputError",
+    "MCPAppError",
+    "MiloError",
+    "PipelineError",
+    "PluginError",
+    "StateError",
+    "format_error",
+    "format_render_error",
+)
+_ERROR_HELPERS = ("_get_docs_url", "_get_error_code", "_get_hint")
+
+
+def test_public_modules_expose_documented_names() -> None:
+    assert types.__all__ == list(_TYPE_NAMES)
+    assert errors.__all__ == list(_ERROR_NAMES)
+    for name in _TYPE_NAMES:
+        value = getattr(types, name)
+        if name == "BUILTIN_ACTIONS":
+            assert isinstance(value, frozenset)
+            continue
+        assert value.__module__ == "milo.types"
+    for name in _ERROR_NAMES:
+        assert hasattr(errors, name)
+        assert getattr(errors, name).__module__ == "milo.errors"
+    for name in _ERROR_HELPERS:
+        assert name not in errors.__all__
+        assert getattr(errors, name).__module__ == "milo.errors"
+
+
+def test_legacy_paths_are_identical_objects() -> None:
+    assert legacy_types.__all__ == types.__all__
+    assert legacy_errors.__all__ == errors.__all__
+    for name in _TYPE_NAMES:
+        assert getattr(legacy_types, name) is getattr(types, name)
+    for name in (*_ERROR_NAMES, *_ERROR_HELPERS):
+        assert getattr(legacy_errors, name) is getattr(errors, name)
+    assert milo.Action is types.Action
+    assert milo.MiloError is errors.MiloError
+    assert milo.format_error is errors.format_error
+
+
+def test_pickle_roundtrip_accepts_public_and_legacy_paths() -> None:
+    action = types.Action("GO", payload=1)
+    blob = pickle.dumps(action, protocol=0)
+    assert b"milo.types" in blob
+    assert _unpickle(blob) == action
+    assert type(_unpickle(blob)) is types.Action
+    legacy = blob.replace(b"milo.types", b"milo._types")
+    restored = _unpickle(legacy)
+    assert restored == action
+    assert type(restored) is types.Action
+
+    code = errors.ErrorCode.APP_RENDER
+    code_blob = pickle.dumps(code, protocol=0)
+    assert b"milo.errors" in code_blob
+    assert _unpickle(code_blob) is code
+    assert _unpickle(code_blob.replace(b"milo.errors", b"milo._errors")) is code
+
+    class_blob = pickle.dumps(errors.MiloError, protocol=0)
+    assert b"milo.errors" in class_blob
+    assert _unpickle(class_blob) is errors.MiloError
+    assert _unpickle(class_blob.replace(b"milo.errors", b"milo._errors")) is errors.MiloError
+
+
+def test_repr_uses_the_public_module() -> None:
+    assert repr(types.Action) == "<class 'milo.types.Action'>"
+    assert repr(errors.MiloError) == "<class 'milo.errors.MiloError'>"
+    assert repr(types.Action("GO")) == "Action(type='GO', payload=None)"
+
+
+def test_stdlib_types_stays_distinct_from_milo_types() -> None:
+    assert stdlib_types.UnionType is type(int | str)
+    assert stdlib_types is milo.schema.types
+    assert reader.TracebackType is stdlib_types.TracebackType
+    assert not hasattr(stdlib_types, "Action")
+    assert types.Action.__module__ == "milo.types"

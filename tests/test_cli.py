@@ -37,6 +37,69 @@ class TestCli:
             main(["replay"])
 
 
+class TestComponentsCommand:
+    """`milo components` lists bundled defs and supports --json/--path."""
+
+    def test_lists_bundled_defs(self, capsys):
+        with pytest.raises(SystemExit) as exc_info:
+            main(["components"])
+        assert exc_info.value.code == 0
+        out = capsys.readouterr().out
+        assert "components/_defs.kida" in out
+        for name in ("section", "status_line", "kv_pair", "pipeline_progress", "header"):
+            assert name in out
+
+    def test_json_output_is_valid_and_includes_metadata(self, capsys):
+        with pytest.raises(SystemExit) as exc_info:
+            main(["components", "--json"])
+        assert exc_info.value.code == 0
+        out = capsys.readouterr().out
+        data = json.loads(out)
+        assert isinstance(data, list)
+        assert data, "expected at least one component"
+        names = {row["name"] for row in data if "name" in row}
+        assert {"section", "pipeline_progress"}.issubset(names)
+        first = next(r for r in data if r.get("name") == "pipeline_progress")
+        assert first["params"][0]["name"] == "state"
+        assert first["params"][0]["required"] is True
+
+    def test_extra_path_dedupes_by_template_def_name(self, capsys, tmp_path):
+        user_dir = tmp_path / "templates"
+        user_dir.mkdir()
+        (user_dir / "myapp.kida").write_text("{% def banner(title) %}== {{ title }}{% enddef %}")
+        with pytest.raises(SystemExit) as exc_info:
+            main(["components", "--path", str(user_dir)])
+        assert exc_info.value.code == 0
+        out = capsys.readouterr().out
+        assert "myapp.kida" in out
+        assert "banner" in out
+        # bundled defs still listed exactly once
+        assert out.count("section(") == 1
+
+
+class TestPythonPreflight:
+    """main() exits 2 with an actionable message on pre-3.14 Pythons."""
+
+    def test_rejects_old_python_with_exit_code_2(self, monkeypatch, capsys):
+        # Can't construct sys.version_info directly — substitute a plain
+        # namedtuple that exposes the same attributes we access.
+        from collections import namedtuple
+
+        VInfo = namedtuple("VInfo", "major minor micro releaselevel serial")
+        monkeypatch.setattr(sys, "version_info", VInfo(3, 12, 7, "final", 0))
+        with pytest.raises(SystemExit) as exc:
+            main([])
+        assert exc.value.code == 2
+        err = capsys.readouterr().err
+        assert "Python 3.14+" in err
+        assert "3.12.7" in err
+        assert "uv python install 3.14" in err
+
+    def test_allows_current_python(self):
+        # Sanity: with the real interpreter (>=3.14 in this project), no exit.
+        main([])
+
+
 class TestLoadApp:
     def test_missing_colon_exits(self, capsys):
         with pytest.raises(SystemExit) as exc_info:
@@ -150,10 +213,10 @@ class TestCmdReplay:
         """Test replay with a custom reducer loaded via module:attr."""
         with tempfile.TemporaryDirectory() as tmp:
             session = self._make_session_file(tmp)
-            # Patch the replay function inside milo.testing._replay
+            # Patch the replay function re-exported by milo.testing
             from unittest.mock import patch as _patch
 
-            with _patch("milo.testing._replay.replay") as mock_replay:
+            with _patch("milo.testing.replay") as mock_replay:
                 mock_replay.return_value = "done"
                 main(["replay", str(session), "--speed", "0", "--reducer", "os.path:join"])
             mock_replay.assert_called_once()

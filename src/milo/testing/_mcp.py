@@ -1,13 +1,13 @@
-"""MCP test client — synchronous wrapper around milo.mcp internals."""
+"""MCP test client — synchronous wrapper around a CLI's MCP surface."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
 
-from milo._mcp_router import dispatch
 from milo.commands import CLI
-from milo.mcp import _call_tool, _CLIHandler, _list_tools
+from milo.mcp import CLIHandler, call_tool
+from milo.mcp_router import dispatch
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +18,7 @@ class ToolInfo:
     description: str
     input_schema: dict[str, Any]
     output_schema: dict[str, Any] | None
+    meta: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +28,7 @@ class CallResult:
     text: str
     is_error: bool
     structured: Any
+    error_data: dict[str, Any] | None = None
 
 
 class MCPClient:
@@ -34,36 +36,39 @@ class MCPClient:
 
     def __init__(self, cli: CLI) -> None:
         self._cli = cli
-        self._handler = _CLIHandler(cli)
+        self._handler = CLIHandler(cli)
 
-    def initialize(self) -> dict[str, Any]:
+    def initialize(self, params: dict[str, Any] | None = None) -> dict[str, Any]:
         """Send ``initialize`` and return the server info dict."""
-        result = dispatch(self._handler, "initialize", {})
+        result = dispatch(self._handler, "initialize", params or {})
         assert result is not None, "initialize must return a result"
         return result
 
     def list_tools(self) -> list[ToolInfo]:
         """Return all visible tools as ToolInfo objects."""
-        raw = _list_tools(self._cli)
+        result = dispatch(self._handler, "tools/list", {})
+        raw = result.get("tools", []) if result else []
         return [
             ToolInfo(
                 name=t["name"],
                 description=t.get("description", ""),
                 input_schema=t.get("inputSchema", {}),
                 output_schema=t.get("outputSchema"),
+                meta=t.get("_meta"),
             )
             for t in raw
         ]
 
     def call(self, tool_name: str, **arguments: Any) -> CallResult:
         """Invoke a tool by name and return a CallResult."""
-        raw = _call_tool(self._cli, {"name": tool_name, "arguments": arguments})
+        raw = call_tool(self._cli, {"name": tool_name, "arguments": arguments})
         content = raw.get("content", [])
         text = content[0]["text"] if content else ""
         return CallResult(
             text=text,
             is_error=raw.get("isError", False),
             structured=raw.get("structuredContent"),
+            error_data=raw.get("errorData"),
         )
 
     def list_resources(self) -> list[dict[str, Any]]:

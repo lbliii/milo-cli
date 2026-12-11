@@ -74,6 +74,27 @@ class TestAssertSaga:
         with pytest.raises(AssertionError):
             assert_saga(gen, [(Put(Action("b")), None)])
 
+    def test_fails_when_saga_stops_before_expected_steps_are_consumed(self):
+        def my_saga():
+            yield Put(Action("a"))
+
+        with pytest.raises(AssertionError, match="Saga stopped after step 1"):
+            assert_saga(
+                my_saga(),
+                [
+                    (Put(Action("a")), None),
+                    (Put(Action("b")), None),
+                ],
+            )
+
+    def test_fails_when_saga_yields_an_unexpected_extra_effect(self):
+        def my_saga():
+            yield Put(Action("a"))
+            yield Put(Action("b"))
+
+        with pytest.raises(AssertionError, match="unexpected extra effect"):
+            assert_saga(my_saga(), [(Put(Action("a")), None)])
+
 
 class TestStateHash:
     def test_deterministic(self):
@@ -113,6 +134,20 @@ class TestRecording:
             assert loaded.records[0].action.type == "@@INIT"
             assert loaded.records[1].action.type == "increment"
             assert loaded.metadata == {"version": "0.1.0"}
+
+    def test_load_empty_file_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "empty.jsonl"
+            path.write_text("")
+            with pytest.raises(ValueError, match="Empty or invalid recording file"):
+                load_recording(path)
+
+    def test_load_single_line_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "short.jsonl"
+            path.write_text('{"type": "header"}\n')
+            with pytest.raises(ValueError, match="at least a header and footer"):
+                load_recording(path)
 
 
 # ---------------------------------------------------------------------------
@@ -203,6 +238,11 @@ class TestAssertRenders:
         result = assert_renders("5", "t.kida", env=env)
         env.get_template.assert_called_with("t.kida")
         assert result == "t=5"
+
+    def test_width_is_available_to_the_template(self):
+        env, tmpl = self._make_env("{{ width }}:{{ state }}")
+        result = assert_renders("content", tmpl, width=42, env=env)
+        assert result == "42:content"
 
     def test_no_env_creates_default(self):
         """When env=None, assert_renders fetches one from milo.templates."""

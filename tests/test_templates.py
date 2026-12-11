@@ -2,6 +2,19 @@
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+
+
+def _load_check_templates_script():
+    script = Path(__file__).parent.parent / "scripts" / "check_templates.py"
+    spec = importlib.util.spec_from_file_location("check_templates", script)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
 
 class TestGetEnv:
     def test_returns_environment(self):
@@ -91,6 +104,88 @@ class TestGetEnv:
         output = tmpl.render(state=state)
         assert "testprog" in output
 
+    def test_enable_capture_default_off(self):
+        """Default get_env() leaves enable_capture off (kida's default)."""
+        from milo.templates import get_env
+
+        env = get_env()
+        assert env.enable_capture is False
+
+    def test_enable_capture_opt_in_smoke(self):
+        """get_env(enable_capture=True) returns env where captured_render works."""
+        from kida import captured_render
+
+        from milo.templates import get_env
+
+        env = get_env(enable_capture=True)
+        assert env.enable_capture is True
+        tpl = env.from_string("hello {{ name }}", name="cap_smoke")
+        with captured_render(capture_context=frozenset({"name"})) as cap:
+            out = tpl.render(name="world")
+        assert out == "hello world"
+        # capture_context populated under enable_capture=True
+        assert cap.context_keys.get("name") == "world"
+
+    def test_cell_width_filters_align_unicode_and_ansi(self):
+        from milo.templates import get_env
+
+        env = get_env()
+        tmpl = env.from_string(
+            "{{ '✖' | cell_fit(3) }}|{{ '界' | cell_fit(3) }}|"
+            "{{ '\x1b[31mred\x1b[0m' | cell_width }}|{{ 'abcdef' | cell_fit(4) }}",
+            name="cell_width_filters",
+        )
+        out = tmpl.render()
+        assert out == "✖  |界 |3|abc…"
+
+    def test_max_cell_width_uses_the_widest_unicode_line(self):
+        from milo._cells import max_cell_width
+
+        assert max_cell_width("ascii\n界界界\ne\u0301") == 6
+
+    def test_open_rule_filters_render_even_fading_rules(self):
+        from milo._cells import cell_width
+        from milo.templates import get_env
+
+        env = get_env()
+        tmpl = env.from_string(
+            "{{ 'Outcome' | open_rule }}\n"
+            "{{ 'contract' | open_rule_divider }}\n"
+            "{{ '' | open_rule_end }}",
+            name="open_rule_filters",
+        )
+        lines = tmpl.render().splitlines()
+
+        assert {cell_width(line) for line in lines} == {78}
+        assert lines[0].startswith("╭─ Outcome ─")
+        assert lines[1].startswith("├─ contract ─")
+        assert lines[2].startswith("╰─")
+        assert all(line.endswith("╌┄") for line in lines)
+
+    def test_topology_filters_render_cell_exact_primitives(self):
+        from milo._cells import cell_width
+        from milo.templates import get_env
+
+        env = get_env()
+        tmpl = env.from_string(
+            "{{ '界 header' | rule_line(width=24) }}\n"
+            "{{ 'body ✖' | frame_line(width=24) }}\n"
+            "{{ 'repair hint' | rail_line(width=24) }}\n"
+            "{{ 'contract' | divider_line(width=24) }}\n"
+            "{{ '' | bottom_rule(width=24) }}\n"
+            "{{ 3 | cell_meter(4, width=8) }}",
+            name="topology_filters",
+        )
+        lines = tmpl.render().splitlines()
+
+        assert {cell_width(line) for line in lines[:5]} == {24}
+        assert lines[0].startswith("╭─ 界 header ")
+        assert lines[1].startswith("│ body ✖")
+        assert lines[2].startswith("│ repair hint")
+        assert lines[3].startswith("├─ contract ")
+        assert lines[4] == "╰──────────────────────╯"
+        assert lines[5] == "██████░░"
+
 
 class TestComponentTemplatesIncluded:
     def test_components_directory_exists(self):
@@ -126,3 +221,42 @@ class TestComponentTemplatesIncluded:
         except Exception:
             # If kida can't parse it, that's OK -- the point is the file is found
             pass
+
+
+class TestTemplateCheckScript:
+    def test_milo_aware_check_accepts_terminal_filters(self, tmp_path):
+        """The local checker uses Milo's terminal environment, not raw kida defaults."""
+        check_templates = _load_check_templates_script()
+        (tmp_path / "ok.kida").write_text('{{ "ok" | bold }}', encoding="utf-8")
+
+        errors = check_templates._check_root(tmp_path, "tmp")
+
+        assert errors == []
+
+    def test_milo_aware_check_flags_unified_end_tags(self, tmp_path):
+        check_templates = _load_check_templates_script()
+        (tmp_path / "bad.kida").write_text("{% if value %}ok{% end %}", encoding="utf-8")
+
+        errors = check_templates._check_root(tmp_path, "tmp")
+
+        assert len(errors) == 1
+        assert "bad.kida:1" in errors[0]
+        assert "strict: unified {% end %} closes 'if'" in errors[0]
+        assert "prefer {% endif %}" in errors[0]
+
+    def test_milo_aware_check_flags_fragile_same_folder_imports(self, tmp_path):
+        check_templates = _load_check_templates_script()
+        components = tmp_path / "components"
+        components.mkdir()
+        (components / "_defs.kida").write_text("{% def item() %}x{% enddef %}", encoding="utf-8")
+        (components / "page.kida").write_text(
+            '{% from "components/_defs.kida" import item %}{{ item() }}',
+            encoding="utf-8",
+        )
+
+        errors = check_templates._check_root(tmp_path, "tmp")
+
+        assert len(errors) == 1
+        assert "components/page.kida:1" in errors[0]
+        assert "lint/fragile-path" in errors[0]
+        assert 'prefer "./_defs.kida"' in errors[0]

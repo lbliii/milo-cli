@@ -8,10 +8,16 @@ lang: en
 tags: [reference, types, protocols]
 keywords: [types, dataclasses, protocols, enums, frozen]
 category: reference
-icon: brackets-curly
+icon: code
 ---
 
 Milo's type system uses frozen dataclasses for immutability and protocols for structural typing. All types use `@dataclass(frozen=True, slots=True)` for immutability and memory efficiency.
+
+Import them from `milo.types`, or from the `milo` package when that package re-exports the name. `milo._types` still provides the same objects.
+
+```python
+from milo.types import Action, Key, ReducerResult
+```
 
 ## Core types
 
@@ -39,10 +45,18 @@ Milo's type system uses frozen dataclasses for immutability and protocols for st
 | `Fork(saga)` | Launch a concurrent child saga. |
 | `Delay(seconds)` | Sleep for a duration. |
 | `Retry(fn, args, kwargs, max_attempts, backoff, base_delay, max_delay)` | Call with retry and backoff on failure. |
+| `Timeout(effect, seconds)` | Wrap a `Call` or `Retry` with a deadline. Raises `TimeoutError`. |
+| `TryCall(fn, args, kwargs)` | Call a function, return `(result, None)` or `(None, error)`. |
+| `Race(sagas)` | Run multiple sagas concurrently, return the first result. Losers cancelled. |
+| `All(sagas)` | Run multiple sagas concurrently, wait for all. Fail-fast on error. |
+| `Take(action_type, timeout)` | Pause until a matching action is dispatched. |
+| `Debounce(seconds, saga)` | Delay-then-fork with cancel-and-restart on re-yield. |
+| `TakeEvery(action_type, saga)` | Fork a handler for every matching action. |
+| `TakeLatest(action_type, saga)` | Fork a handler for the latest matching action, cancel previous. |
 
 ## Command types
 
-Lightweight alternatives to sagas for one-shot effects. See [[docs/usage/commands-effects|Commands]] for usage.
+Lightweight alternatives to sagas for one-shot effects. See [[docs/build-apps/commands-effects|Commands]] for usage.
 
 | Type | Description |
 |------|-------------|
