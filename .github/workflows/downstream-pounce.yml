@@ -1,0 +1,44 @@
+name: Downstream Pounce Canary
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/downstream-pounce.yml"
+      - "Makefile"
+      - "scripts/check_pounce_canary.py"
+      - "tests/downstream/pounce_canary/**"
+      - "docs/pounce-downstream-canary.md"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/downstream-pounce.yml"
+      - "Makefile"
+      - "scripts/check_pounce_canary.py"
+      - "tests/downstream/pounce_canary/**"
+      - "docs/pounce-downstream-canary.md"
+  schedule:
+    - cron: "45 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: downstream-pounce-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  released-contract:
+    name: Milo 0.4.4 / Pounce 0.10.0 (Python 3.14t)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHON_GIL: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14t"
+          enable-cache: true
+
+      - name: Run exact-release canary
+        run: make pounce-canary

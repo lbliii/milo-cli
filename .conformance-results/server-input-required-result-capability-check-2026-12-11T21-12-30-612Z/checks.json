@@ -1,0 +1,59 @@
+[
+  {
+    "id": "sep-2322-respect-client-capabilities",
+    "name": "RespectClientCapabilities",
+    "description": "Server only includes inputRequests for declared client capabilities",
+    "status": "FAILURE",
+    "timestamp": "2026-12-11T21:12:30.613Z",
+    "errorMessage": "Server returned complete result; expected InputRequiredResult with sampling-only inputRequests",
+    "specReferences": [
+      {
+        "id": "SEP-2322",
+        "url": "https://modelcontextprotocol.io/specification/draft/basic/utilities/mrtr"
+      }
+    ],
+    "details": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Error: [M-CMD-001] Unknown tool: 'test_input_required_result_capabilities'."
+          }
+        ],
+        "isError": true,
+        "errorData": {
+          "tool": "test_input_required_result_capabilities",
+          "errorCode": "M-CMD-001",
+          "type": "MiloError",
+          "suggestion": "Call tools/list and use one of the advertised tool names.",
+          "reason": "unknown_tool"
+        },
+        "resultType": "complete",
+        "_meta": {
+          "io.modelcontextprotocol/serverInfo": {
+            "name": "milo-conformance",
+            "version": "1.0",
+            "title": "Milo MCP conformance fixture"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "wire-schema-valid",
+    "name": "WireSchemaValid",
+    "description": "Every JSON-RPC message the implementation sent is valid per the spec JSON schema for the negotiated spec version",
+    "status": "SUCCESS",
+    "timestamp": "2026-12-11T21:12:30.613Z",
+    "specReferences": [
+      {
+        "id": "MCP-Schema",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/schema/draft/schema.json"
+      }
+    ],
+    "details": {
+      "messagesValidated": 2,
+      "violations": []
+    }
+  }
+]

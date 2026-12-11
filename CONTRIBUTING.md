@@ -49,7 +49,8 @@ make docs-test
 Template changes additionally require
 `uv run python scripts/check_templates.py`. The Waypoint integration showcase
 uses `make showcase-test`; the released Chirp downstream receipt uses
-`make chirp-canary`. The parked Furatena advisory check is
+`make chirp-canary`, and the released Pounce receipt uses `make pounce-canary`
+([`docs/pounce-downstream-canary.md`](docs/pounce-downstream-canary.md)). The parked Furatena advisory check is
 `make furatena-canary`
 ([`docs/furatena-downstream-canary.md`](docs/furatena-downstream-canary.md)).
 
