@@ -44,6 +44,8 @@ class TestDispatch:
         assert result == {
             "supportedVersions": ["2026-07-28", "2025-11-25"],
             "resultType": "complete",
+            "ttlMs": 30_000,
+            "cacheScope": "private",
         }
 
     def test_explicit_unsupported_protocol_version(self):

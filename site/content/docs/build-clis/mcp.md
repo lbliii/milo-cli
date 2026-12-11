@@ -11,7 +11,7 @@ category: build-clis
 icon: cpu
 ---
 
-Every Milo CLI can run as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server, exposing eligible registered commands as tools that AI agents can discover and invoke. Milo serves the locked **MCP 2026-07-28 release candidate** over stdio and dependency-free ASGI HTTP, plus the legacy **MCP 2025-11-25** revision over stdio. The final 2026-07-28 specification is scheduled for July 28, 2026; Milo will re-run its conformance audit against that publication before calling support final.
+Every Milo CLI can run as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server, exposing eligible registered commands as tools that AI agents can discover and invoke. Milo serves the final **MCP 2026-07-28** specification over stdio and dependency-free ASGI HTTP, plus the legacy **MCP 2025-11-25** revision over stdio. The official MCP conformance suite runs against Milo for the 2026-07-28 requirement set; see the conformance matrix in the repository for what is covered.
 
 Commands registered with `surfaces` that omit `"mcp"` are neither advertised
 by `tools/list` nor callable through `tools/call`. This is appropriate for

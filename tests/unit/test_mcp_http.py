@@ -718,3 +718,74 @@ def test_parallel_tool_calls_overlap_under_free_threading() -> None:
 
     asyncio.run(run_two())
     assert peak == 2
+
+
+def test_missing_request_metadata_is_invalid_params_not_header_mismatch(cli: CLI) -> None:
+    app = cli.asgi_app()
+    for params in ({}, {"_meta": {MCP_CLIENT_CAPABILITIES_META_KEY: {}}}):
+        request = {"jsonrpc": "2.0", "id": 7, "method": "server/discover", "params": params}
+        status, _, body = _exchange(app, request, headers=_headers("server/discover"))
+        assert status == 400
+        payload = _json(body)
+        assert payload["id"] == 7
+        assert payload["error"]["code"] == -32602
+
+
+def test_client_info_is_optional_on_modern_requests(cli: CLI) -> None:
+    app = cli.asgi_app()
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "server/discover",
+        "params": {
+            "_meta": {
+                MCP_PROTOCOL_VERSION_META_KEY: MCP_VERSION,
+                MCP_CLIENT_CAPABILITIES_META_KEY: {},
+            }
+        },
+    }
+    status, _, body = _exchange(app, request, headers=_headers("server/discover"))
+    assert status == 200
+    result = _json(body)["result"]
+    assert result["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] == "http-test"
+    assert result["ttlMs"] >= 0
+    assert result["cacheScope"] == "private"
+
+
+def test_same_loopback_origin_is_accepted_without_allowlist(cli: CLI) -> None:
+    app = cli.asgi_app()
+    headers = _headers(
+        "server/discover",
+        extra=((b"host", b"127.0.0.1:8000"), (b"origin", b"http://127.0.0.1:8000")),
+    )
+    status, _, _ = _exchange(app, _request("server/discover"), headers=headers)
+    assert status == 200
+
+
+@pytest.mark.parametrize(
+    ("host", "origin"),
+    [
+        (b"evil.example.com", b"http://evil.example.com"),
+        (b"evil.example.com", b"http://127.0.0.1:8000"),
+        (b"127.0.0.1:8000", b"http://localhost:9999"),
+    ],
+)
+def test_rebinding_origins_are_rejected(cli: CLI, host: bytes, origin: bytes) -> None:
+    app = cli.asgi_app()
+    headers = _headers("server/discover", extra=((b"host", host), (b"origin", origin)))
+    status, _, _ = _exchange(app, _request("server/discover"), headers=headers)
+    assert status == 403
+
+
+def test_resource_templates_list_is_cacheable_and_empty(cli: CLI) -> None:
+    app = cli.asgi_app()
+    status, _, body = _exchange(
+        app,
+        _request("resources/templates/list"),
+        headers=_headers("resources/templates/list"),
+    )
+    assert status == 200
+    result = _json(body)["result"]
+    assert result["resourceTemplates"] == []
+    assert result["resultType"] == "complete"
+    assert {"ttlMs", "cacheScope"} <= result.keys()

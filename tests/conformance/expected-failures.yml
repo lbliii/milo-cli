@@ -1,0 +1,43 @@
+# Known MCP 2026-07-28 conformance gaps for Milo's Streamable HTTP server.
+#
+# Every entry is a protocol feature Milo does not offer, so the suite's
+# fixture tool, resource, or prompt for it cannot exist. Milo's support claim
+# covers the features it advertises; see docs/mcp-2026-07-28-conformance.md.
+# Removing an entry is required as soon as Milo gains the feature (the suite
+# fails on a baselined scenario that passes).
+server:
+  # Diagnostic tool that needs the client "sampling" capability. Milo has no
+  # tool that requires a client capability, so -32021 is never applicable.
+  - server-stateless:sep-2575-server-rejects-undeclared-capability
+  - server-stateless:sep-2575-missing-capability-http-400
+  # Milo does not implement completion/complete.
+  - completion-complete
+  # Milo tools return text plus structuredContent; no image, audio,
+  # embedded-resource, or mixed media content blocks.
+  - tools-call-image
+  - tools-call-audio
+  - tools-call-embedded-resource
+  - tools-call-mixed-content
+  # Fixture tool emits progress with a server-chosen cadence Milo has no
+  # public API for; Milo's own progress-token tests cover the transport.
+  - tools-call-with-progress
+  # Milo resources are text; binary blobs and URI templates are not offered.
+  - resources-read-binary
+  - resources-templates-read
+  # Milo prompts return text messages only.
+  - prompts-get-embedded-resource
+  - prompts-get-with-image
+  # Multi Round-Trip Requests (input_required). Milo exposes no elicitation,
+  # sampling, or roots request API, so it never returns input_required.
+  - input-required-result-basic-elicitation
+  - input-required-result-basic-sampling
+  - input-required-result-basic-list-roots
+  - input-required-result-request-state
+  - input-required-result-multiple-input-requests
+  - input-required-result-multi-round
+  - input-required-result-missing-input-response
+  - input-required-result-non-tool-request
+  - input-required-result-result-type
+  - input-required-result-tampered-state
+  - input-required-result-capability-check
+  - input-required-result-validate-input
