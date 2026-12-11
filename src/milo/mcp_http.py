@@ -17,14 +17,17 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit, urlunsplit
 
-from milo._jsonrpc import (
+from milo.jsonrpc import (
     HEADER_MISMATCH,
     MCP_PROTOCOL_VERSION_META_KEY,
     MCP_VERSION,
     SUPPORTED_MCP_VERSIONS,
 )
-from milo._mcp_router import dispatch
-from milo.mcp import _classify_exception, _CLIHandler, _tool_schema, _use_notification_sink
+from milo.mcp import CLIHandler as _CLIHandler
+from milo.mcp import classify_exception as _classify_exception
+from milo.mcp import tool_schema as _tool_schema
+from milo.mcp import use_notification_sink as _use_notification_sink
+from milo.mcp_router import dispatch
 
 if TYPE_CHECKING:
     from milo.commands import CLI

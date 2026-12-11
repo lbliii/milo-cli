@@ -647,7 +647,7 @@ milo gateway ready
 When an agent calls `taskman.add`, the gateway:
 1. Looks up `taskman` in the routing table
 2. Spawns `taskman --mcp`
-3. Sends a modern self-contained `tools/call`, or a legacy `initialize` followed by `tools/call`, with the original tool name (`add`)
+3. Sends a modern self-contained `tools/call`, or a legacy `initialize` followed by `tools/call`, with the original tool name (`add`). A client `progressToken` from `params._meta` is forwarded on that call. Child `notifications/progress` are relayed with the same token, including `0`. Progress is not emitted, and the tool name is not used as a token, when the client did not send one.
 4. Returns the result to the agent
 
 ### Listing registered CLIs

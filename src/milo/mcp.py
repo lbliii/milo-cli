@@ -14,11 +14,16 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 from milo import __version__ as _server_version
-from milo._jsonrpc import LEGACY_MCP_VERSION as _LEGACY_MCP_VERSION
-from milo._jsonrpc import MCP_VERSION as _MCP_VERSION
-from milo._jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
-from milo._jsonrpc import _parse_request, _stderr, _write_error, _write_notification, _write_result
-from milo._mcp_router import (
+from milo.jsonrpc import LEGACY_MCP_VERSION as _LEGACY_MCP_VERSION
+from milo.jsonrpc import MCP_VERSION as _MCP_VERSION
+from milo.jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
+from milo.jsonrpc import client_progress_token as _client_progress_token
+from milo.jsonrpc import log_stderr as _stderr
+from milo.jsonrpc import parse_request as _parse_request
+from milo.jsonrpc import write_error as _write_error
+from milo.jsonrpc import write_notification as _write_notification
+from milo.jsonrpc import write_result as _write_result
+from milo.mcp_router import (
     InvalidRequestMetadataError,
     MethodNotFoundError,
     ResourceNotFoundError,
@@ -66,7 +71,7 @@ def _server_capabilities(*, include_ui: bool = False) -> dict[str, Any]:
     return capabilities
 
 
-def _client_supports_ui(params: dict[str, Any]) -> bool:
+def client_supports_ui(params: dict[str, Any]) -> bool:
     """Return whether initialize params negotiate Milo's MCP Apps MIME type."""
     from milo.mcp_apps import MCP_APPS_EXTENSION_ID, MCP_APPS_MIME_TYPE
 
@@ -100,7 +105,7 @@ def _to_text(result: Any) -> str:
     return result if isinstance(result, str) else json.dumps(result, indent=2, default=str)
 
 
-class _CLIHandler:
+class CLIHandler:
     """MCPHandler implementation for a single CLI (leaf server)."""
 
     def __init__(self, cli: CLI, cached_tools: list[dict[str, Any]] | None = None) -> None:
@@ -287,7 +292,7 @@ def run_mcp_server(cli: CLI) -> None:
             _write_error(req_id, code, str(e), data=data)
 
 
-def _classify_exception(exc: Exception) -> tuple[int, dict[str, Any] | None]:
+def classify_exception(exc: Exception) -> tuple[int, dict[str, Any] | None]:
     """Map an exception to a JSON-RPC error code and optional data payload.
 
     Returns (code, data) where:
@@ -301,7 +306,7 @@ def _classify_exception(exc: Exception) -> tuple[int, dict[str, Any] | None]:
     """
     import traceback as tb_mod
 
-    from milo._errors import MiloError
+    from milo.errors import MiloError
 
     if isinstance(exc, MiloError):
         code_val = exc.code.value
@@ -424,14 +429,14 @@ def _pipeline_timeline_resource() -> dict[str, Any]:
     }
 
 
-def _list_tools(cli: CLI, *, include_ui: bool = True) -> list[dict[str, Any]]:
+def list_tools(cli: CLI, *, include_ui: bool = True) -> list[dict[str, Any]]:
     """Generate MCP tools/list response from all commands including groups.
 
     Group commands use dot-notation names: ``site.build``, ``site.config.show``.
     Includes outputSchema when return type annotations are available.
     Skips commands that fail to import with a warning.
     """
-    from milo._command_defs import LazyImportError
+    from milo.command_defs import LazyImportError
 
     tools = []
     for dotted_name, cmd in cli.walk_commands():
@@ -467,7 +472,7 @@ def _list_tools(cli: CLI, *, include_ui: bool = True) -> list[dict[str, Any]]:
 
         if ui is not None and include_ui:
             _validate_ui_link(cli, dotted_name, ui.resource_uri)
-            from milo.mcp_apps import _tool_meta_to_protocol
+            from milo.mcp_apps import tool_meta_to_protocol as _tool_meta_to_protocol
 
             tool["_meta"] = _tool_meta_to_protocol(ui)
 
@@ -479,7 +484,7 @@ def _validate_ui_link(cli: CLI, tool_name: str, resource_uri: str) -> None:
     """Require every advertised tool UI link to resolve on this server."""
     if resource_uri in cli._ui_resources:
         return
-    from milo._errors import ErrorCode, MCPAppError
+    from milo.errors import ErrorCode, MCPAppError
 
     raise MCPAppError(
         ErrorCode.UI_RESOURCE_NOT_FOUND,
@@ -519,7 +524,7 @@ def _tool_is_hidden(
 
 def _ensure_public_tool(cli: CLI, tool_name: str) -> None:
     """Reject unknown or hidden tools before MCP dispatch resolves handlers."""
-    from milo._errors import ErrorCode, MiloError
+    from milo.errors import ErrorCode, MiloError
 
     command = cli.get_command(tool_name)
     hidden = command is not None and _tool_is_hidden(cli, tool_name, command)
@@ -569,7 +574,7 @@ def _output_schema(cmd: CommandDef | LazyCommandDef) -> dict[str, Any] | None:
     return return_to_schema(cmd.handler)
 
 
-def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
+def call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
     """Handle tools/call by dispatching to the command handler.
 
     Routes through the CLI's middleware stack when present, so middleware
@@ -577,10 +582,14 @@ def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
 
     If the handler returns a generator yielding Progress objects, each
     Progress is emitted as a ``notifications/progress`` JSON-RPC
-    notification before the final result is returned.
+    notification before the final result is returned. The notification's
+    ``progressToken`` is the token the client sent in ``params._meta``.
+    Progress is not emitted when the client did not ask for it: the MCP
+    spec requires the server to echo that token, not to invent one.
     """
     tool_name = params.get("name", "")
     arguments = params.get("arguments", {})
+    progress_token = _client_progress_token(params)
 
     try:
         _ensure_public_tool(cli, tool_name)
@@ -597,11 +606,11 @@ def _call_tool(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
             try:
                 while True:
                     value = next(result)
-                    if isinstance(value, Progress):
+                    if isinstance(value, Progress) and progress_token is not None:
                         _emit_notification(
                             "notifications/progress",
                             {
-                                "progressToken": tool_name,
+                                "progressToken": progress_token,
                                 "progress": value.step,
                                 "total": value.total or None,
                                 "message": value.status,
@@ -649,7 +658,7 @@ def _tool_error_response(exc: Exception, tool_name: str, cli: CLI) -> dict[str, 
     agents see which argument was wrong, and the ``schema`` field points
     them at the tool's declared parameter schema for repair.
     """
-    from milo._errors import MiloError
+    from milo.errors import MiloError
 
     error_data: dict[str, Any] = {"tool": tool_name}
 
@@ -712,7 +721,7 @@ def _list_resources(cli: CLI) -> list[dict[str, Any]]:
 
 def _list_ui_resources(cli: CLI) -> list[dict[str, Any]]:
     """Generate negotiated MCP Apps resources/list entries."""
-    from milo.mcp_apps import _resource_meta_to_protocol
+    from milo.mcp_apps import resource_meta_to_protocol as _resource_meta_to_protocol
 
     resources: list[dict[str, Any]] = []
     for _uri, resource in cli.walk_ui_resources():
@@ -738,7 +747,7 @@ def _ui_resource_error(
     suggestion: str,
 ):
     """Build a structured MCP Apps boundary error without exposing internals."""
-    from milo._errors import ErrorCode, MCPAppError
+    from milo.errors import ErrorCode, MCPAppError
 
     return MCPAppError(
         ErrorCode[code_name],
@@ -755,7 +764,7 @@ def _read_ui_resource(
     enabled: bool,
 ) -> dict[str, Any]:
     """Read a negotiated MCP Apps HTML resource as text or a base64 blob."""
-    from milo.mcp_apps import _resource_meta_to_protocol
+    from milo.mcp_apps import resource_meta_to_protocol as _resource_meta_to_protocol
 
     uri = params.get("uri")
     if not isinstance(uri, str) or not uri.startswith("ui://") or not uri[5:]:
@@ -906,3 +915,12 @@ def _get_prompt(cli: CLI, params: dict[str, Any]) -> dict[str, Any]:
             }
         ]
     }
+
+
+_CLIHandler = CLIHandler
+_call_tool = call_tool
+_classify_exception = classify_exception
+_client_supports_ui = client_supports_ui
+_list_tools = list_tools
+tool_schema = _tool_schema
+use_notification_sink = _use_notification_sink

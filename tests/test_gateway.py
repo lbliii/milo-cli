@@ -260,6 +260,59 @@ class TestProxyCall:
             },
         )
 
+    def test_proxy_call_forwards_integer_zero_progress_token(self):
+        """A client progress token is forwarded, including integer 0.
+
+        Protocol identity in ``_meta`` is not copied onto the child call.
+        The namespaced tool name is not used as a substitute token.
+        """
+        child = _make_child("taskman")
+        children = {"taskman": child}
+        routing = {"taskman.add": ("taskman", "add")}
+
+        _proxy_call(
+            children,
+            routing,
+            {
+                "name": "taskman.add",
+                "arguments": {"title": "hi"},
+                "_meta": {
+                    "progressToken": 0,
+                    "io.modelcontextprotocol/protocolVersion": "2025-11-25",
+                },
+            },
+        )
+
+        child.send_call.assert_called_once_with(
+            "tools/call",
+            {
+                "name": "add",
+                "arguments": {"title": "hi"},
+                "_meta": {"progressToken": 0},
+            },
+        )
+
+    def test_proxy_call_omits_invalid_progress_token(self):
+        """A boolean token is not forwarded and is not replaced with the tool name."""
+        child = _make_child("taskman")
+        children = {"taskman": child}
+        routing = {"taskman.add": ("taskman", "add")}
+
+        _proxy_call(
+            children,
+            routing,
+            {
+                "name": "taskman.add",
+                "arguments": {},
+                "_meta": {"progressToken": False},
+            },
+        )
+
+        child.send_call.assert_called_once_with(
+            "tools/call",
+            {"name": "add", "arguments": {}},
+        )
+
     def test_proxy_call_unknown_tool(self):
         """Unknown tool name returns isError."""
         result = _proxy_call({}, {}, {"name": "nonexistent.tool", "arguments": {}})
@@ -312,6 +365,22 @@ class TestProxyResource:
         child.send_call.assert_called_once_with("resources/read", {"uri": "milo://stats"})
         assert result["contents"][0]["text"] == "data"
 
+    def test_proxy_resource_forwards_integer_zero_progress_token(self):
+        child = _make_child("deployer")
+        children = {"deployer": child}
+        routing = {"deployer/milo://stats": ("deployer", "milo://stats")}
+
+        _proxy_resource(
+            children,
+            routing,
+            {"uri": "deployer/milo://stats", "_meta": {"progressToken": 0}},
+        )
+
+        child.send_call.assert_called_once_with(
+            "resources/read",
+            {"uri": "milo://stats", "_meta": {"progressToken": 0}},
+        )
+
     def test_proxy_resource_unknown_uri(self):
         """Unknown URI uses the standard Invalid Params resource error."""
         from milo._mcp_router import ResourceNotFoundError
@@ -346,6 +415,30 @@ class TestProxyPrompt:
             "prompts/get", {"name": "review", "arguments": {"pr": "123"}}
         )
         assert result["messages"][0]["role"] == "user"
+
+    def test_proxy_prompt_forwards_progress_token(self):
+        child = _make_child("ghub")
+        children = {"ghub": child}
+        routing = {"ghub.review": ("ghub", "review")}
+
+        _proxy_prompt(
+            children,
+            routing,
+            {
+                "name": "ghub.review",
+                "arguments": {"pr": "123"},
+                "_meta": {"progressToken": "prompt-1"},
+            },
+        )
+
+        child.send_call.assert_called_once_with(
+            "prompts/get",
+            {
+                "name": "review",
+                "arguments": {"pr": "123"},
+                "_meta": {"progressToken": "prompt-1"},
+            },
+        )
 
     def test_proxy_prompt_unknown(self):
         """Unknown prompt returns empty messages."""

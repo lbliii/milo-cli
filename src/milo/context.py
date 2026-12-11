@@ -253,7 +253,7 @@ class Context:
             try:
                 tmpl = env.get_template(template)
             except Exception as e:
-                from milo._errors import AppError, ErrorCode
+                from milo.errors import AppError, ErrorCode
 
                 raise AppError(
                     ErrorCode.APP_RENDER,

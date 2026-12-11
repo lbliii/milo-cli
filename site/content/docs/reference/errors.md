@@ -15,6 +15,13 @@ Milo errors carry namespaced codes and optional repair context. Human CLIs forma
 them for the terminal; MCP `tools/call` responses expose the same context in
 `errorData` so agents can retry with corrected arguments.
 
+Import them from `milo.errors`, or from the `milo` package when that package
+re-exports the name. `milo._errors` still provides the same objects.
+
+```python
+from milo.errors import ErrorCode, InputError, MiloError
+```
+
 ## Base Type
 
 All Milo errors derive from `MiloError`:

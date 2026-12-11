@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from milo._errors import ErrorCode, StateError
-from milo._types import (
+from milo.errors import ErrorCode, StateError
+from milo.types import (
     Action,
     All,
     Batch,

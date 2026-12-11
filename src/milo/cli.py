@@ -57,7 +57,7 @@ def _cmd_verify(args: argparse.Namespace) -> None:
 
 def _cmd_new(args: argparse.Namespace) -> None:
     """Scaffold a new milo CLI project."""
-    from milo._scaffold import ScaffoldError, scaffold
+    from milo.scaffold import ScaffoldError, scaffold
 
     try:
         project_dir = scaffold(args.name, Path(args.dir))
@@ -86,8 +86,7 @@ def _cmd_components(args: argparse.Namespace) -> None:
 
 def _cmd_replay(args: argparse.Namespace) -> None:
     """Replay a recorded session."""
-    from milo.testing._record import load_recording
-    from milo.testing._replay import replay
+    from milo.testing import load_recording, replay
 
     recording = load_recording(args.session)
 

@@ -92,12 +92,25 @@ When porting the workflow:
 4. never invent a baseline when no artifact exists; and
 5. require a focused benchmark note for changes to a claimed hot path.
 
+## Preflight
+
+[`ci.yml`](ci.yml) runs a `preflight` job before the test matrix. It is the
+cheap gate: Ruff lint, Ruff format, strict template compile, the first-party
+import boundary, the internal-import ratchet, then ty. `make preflight` is the
+same sequence. The test jobs set `needs: preflight`.
+
+`scripts/lint_silent_exceptions.py` is not in that gate. It already fails on
+four `except`/`continue` sites in `app.py`, `components_cli.py`, `schema.py`,
+and `verify.py`.
+
 ## Other gates
 
 - [`changelog.yml`](changelog.yml) requires a towncrier fragment for
   user-visible pull requests.
 - [`downstream-chirp.yml`](downstream-chirp.yml) demonstrates an isolated,
   exact-version downstream canary.
+- [`downstream-furatena.yml`](downstream-furatena.yml) runs parked Furatena's
+  milo-facing tests on Kida 0.12.0 as an advisory check (`continue-on-error`).
 - [`pages.yml`](pages.yml) builds the public documentation site from source.
 
 These files are the executable source of truth. Update this page when their

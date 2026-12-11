@@ -10,7 +10,7 @@ import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
-from milo._compat import data_dir
+from milo.compat import data_dir
 
 _logger = logging.getLogger(__name__)
 

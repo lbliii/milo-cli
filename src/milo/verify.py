@@ -44,17 +44,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from milo._jsonrpc import (
-    LEGACY_MCP_VERSION as _LEGACY_MCP_PROTOCOL_VERSION,
-)
-from milo._jsonrpc import (
+from milo.jsonrpc import LEGACY_MCP_VERSION as _LEGACY_MCP_PROTOCOL_VERSION
+from milo.jsonrpc import (
     MCP_CLIENT_CAPABILITIES_META_KEY,
     MCP_CLIENT_INFO_META_KEY,
     MCP_PROTOCOL_VERSION_META_KEY,
 )
-from milo._jsonrpc import (
-    MCP_VERSION as _MCP_PROTOCOL_VERSION,
-)
+from milo.jsonrpc import MCP_VERSION as _MCP_PROTOCOL_VERSION
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -417,7 +413,7 @@ def _check_schemas(command_list: list[tuple[str, Any]]) -> VerifyCheck:
 
 def _check_in_process_mcp(cli: CLI, expected_count: int) -> VerifyCheck:
     """Call ``_list_tools(cli)`` and validate shape."""
-    from milo.mcp import _list_tools
+    from milo.mcp import list_tools as _list_tools
 
     try:
         tools = _list_tools(cli)
@@ -453,8 +449,8 @@ def _check_in_process_mcp(cli: CLI, expected_count: int) -> VerifyCheck:
 
 def _check_mcp_discovery(cli: CLI) -> VerifyCheck:
     """Verify ``server/discover`` advertises the active MCP contract."""
-    from milo._mcp_router import dispatch
-    from milo.mcp import _CLIHandler
+    from milo.mcp import CLIHandler as _CLIHandler
+    from milo.mcp_router import dispatch
 
     try:
         result = dispatch(
@@ -845,7 +841,7 @@ def _mcp_apps_view_issues(
 
     read_count = 0
     if read_resource is not None:
-        from milo._errors import format_error
+        from milo.errors import format_error
 
         for uri, resource in resource_entries.items():
             try:
@@ -895,9 +891,9 @@ def _registered_link_issues(cli: CLI) -> list[str]:
 
 def _check_mcp_apps_in_process(cli: CLI) -> VerifyCheck:
     """Validate negotiated MCP Apps views and payload reads in-process."""
-    from milo._errors import format_error
-    from milo._mcp_router import dispatch
-    from milo.mcp import _CLIHandler
+    from milo.errors import format_error
+    from milo.mcp import CLIHandler as _CLIHandler
+    from milo.mcp_router import dispatch
 
     handler = _CLIHandler(cli)
     issues = _registered_link_issues(cli)
@@ -950,7 +946,7 @@ class _VerifyGatewayChild:
     """In-process child adapter used only to exercise the real gateway projection."""
 
     def __init__(self, cli: CLI) -> None:
-        from milo.mcp import _CLIHandler
+        from milo.mcp import CLIHandler as _CLIHandler
 
         self._handler = _CLIHandler(cli)
         self._handler.initialize(_mcp_apps_params())
@@ -972,9 +968,10 @@ class _VerifyGatewayChild:
 
 def _check_mcp_apps_gateway(cli: CLI) -> VerifyCheck:
     """Project one CLI through the real gateway and compare every UI link."""
-    from milo._errors import format_error
-    from milo._mcp_router import dispatch
-    from milo.gateway import _discover_all, _GatewayHandler
+    from milo.errors import format_error
+    from milo.gateway import GatewayHandler as _GatewayHandler
+    from milo.gateway import discover_all as _discover_all
+    from milo.mcp_router import dispatch
 
     child = _VerifyGatewayChild(cli)
     issues: list[str] = []

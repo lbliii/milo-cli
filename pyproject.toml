@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "milo-cli"
-version = "0.4.2"
-description = "Template-driven CLI applications for free-threaded Python"
+version = "0.4.4"
+description = "Typed Python CLIs that project one command to CLI, MCP, and llms.txt"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"
-dependencies = ["kida-templates>=0.11.0,<0.12.0"]
-keywords = ["cli", "terminal", "forms", "free-threading", "template", "elm"]
+dependencies = ["kida-templates>=0.11.0,<0.14.0"]
+keywords = ["cli", "mcp", "agent-tools", "json-schema", "terminal", "free-threading", "elm"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -133,7 +133,7 @@ ignore = [
 "tests/**/*.py" = ["S101", "S108", "S110", "S604", "SIM117", "N806", "ARG", "T201"]
 "examples/**/*.py" = ["S101", "S108", "S110", "S604", "SIM117", "N806", "ARG", "T201", "E402"]
 "src/milo/_scaffold/default/**/*.py" = ["S101", "I001", "F401", "ARG", "T201", "E402"]
-"src/milo/_child.py" = ["S101"]          # asserts for type narrowing on subprocess pipes
+"src/milo/child.py" = ["S101"]           # asserts for type narrowing on subprocess pipes
 "src/milo/testing/*.py" = ["S101", "ARG"] # test helpers use assert and may have unused args
 "src/milo/version_check.py" = ["S110", "S310"] # best-effort cache reads + known PyPI URL
 "src/milo/mcp.py" = ["ARG002"]            # MCP protocol methods require params signature

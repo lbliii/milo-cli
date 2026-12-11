@@ -14,6 +14,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  preflight:
+    name: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: Ruff lint
+        run: uv run ruff check src/ tests/ benchmarks/ showcase/waypoint/
+
+      - name: Ruff format
+        run: uv run ruff format src/ tests/ benchmarks/ showcase/waypoint/ --check
+
+      - name: Template compile
+        run: uv run python scripts/check_templates.py
+
+      - name: Import boundaries
+        run: uv run python scripts/check_dependency_imports.py
+
+      - name: Internal-import ratchet
+        run: uv run python scripts/check_internal_imports.py
+
+      - name: Ty
+        run: uv run ty check src/milo/
+
   lint:
     name: Lint & Format
     runs-on: ubuntu-latest
@@ -41,7 +74,7 @@ jobs:
 
       - name: Lint summary
         if: always()
-        uses: lbliii/kida@v0.3.2
+        uses: lbliii/kida@5865ecfc7a3d7a0d19ef8d7e624d3d03b2fbd304 # v0.3.2
         with:
           template: ruff
           data: ruff-results.json
@@ -80,6 +113,7 @@ jobs:
 
   test:
     name: Test (Python ${{ matrix.python-version }}, GIL ${{ matrix.gil-label }}, ${{ matrix.os }})
+    needs: preflight
     runs-on: ${{ matrix.os }}
     permissions:
       pull-requests: write
@@ -123,23 +157,39 @@ jobs:
 
       - name: Test summary
         if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
-        uses: lbliii/kida@v0.3.2
+        uses: lbliii/kida@5865ecfc7a3d7a0d19ef8d7e624d3d03b2fbd304 # v0.3.2
         with:
           template: pytest
           data: test-results.xml
           data-format: junit-xml
           post-to: step-summary
 
+      # Mint a short-lived, repo-scoped installation token with GitHub's official
+      # action so the third-party Kida action never sees the App private key.
+      # Fork PRs get no secrets, so both steps are skipped for them.
+      - name: Mint Kida App token
+        id: kida-app-token
+        # Until the Kida App is installed on this repo, minting 404s; fall back to
+        # GITHUB_TOKEN so the coverage comment still posts and CI stays green.
+        continue-on-error: true
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.KIDA_APP_ID }}
+          private-key: ${{ secrets.KIDA_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
       - name: Coverage report
-        if: always() && github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
-        uses: lbliii/kida@v0.3.2
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
+        uses: lbliii/kida@5865ecfc7a3d7a0d19ef8d7e624d3d03b2fbd304 # v0.3.2
         with:
           template: coverage
           data: coverage.lcov
           data-format: lcov
           post-to: pr-comment
           comment-header: coverage-report
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.kida-app-token.outputs.token || secrets.GITHUB_TOKEN }}
 
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
@@ -160,6 +210,7 @@ jobs:
   # Weekly / manual: full test pass with verbose coverage (mirrors kida slow-tests pattern)
   slow-tests:
     name: Full Test Suite
+    needs: preflight
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30

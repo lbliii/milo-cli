@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from milo._command_defs import CommandSurface
+    from milo.command_defs import CommandSurface
     from milo.context import Context
     from milo.mcp_apps import MCPAppToolMeta
 
@@ -80,7 +80,7 @@ class Group:
         terminal_renderer: Callable[[Any, Context], str] | None = None,
     ) -> Callable:
         """Register a function as a command within this group."""
-        from milo.commands import _make_command_def
+        from milo.command_defs import make_command_def as _make_command_def
 
         def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
             cmd = _make_command_def(

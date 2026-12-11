@@ -477,6 +477,7 @@ def test_progress_uses_request_scoped_sse_without_stdout(cli: CLI, capsys) -> No
         return "done"
 
     request = _request("tools/call", params={"name": "stream", "arguments": {}})
+    request["params"]["_meta"]["progressToken"] = "stream-1"
     app = cli.asgi_app()
 
     async def exchange_while_running() -> list[dict]:
@@ -525,6 +526,7 @@ def test_progress_uses_request_scoped_sse_without_stdout(cli: CLI, capsys) -> No
         if line.startswith(b"data: ")
     ]
     assert events[0]["method"] == "notifications/progress"
+    assert events[0]["params"]["progressToken"] == "stream-1"
     assert events[1]["result"]["content"][0]["text"] == "done"
     assert capsys.readouterr().out == ""
 
@@ -660,7 +662,7 @@ def test_standalone_mode_requires_extra_and_safe_bind(cli: CLI, capsys) -> None:
 
 def test_http_extra_is_optional_not_required() -> None:
     pyproject = (Path(__file__).resolve().parents[2] / "pyproject.toml").read_text()
-    assert 'dependencies = ["kida-templates>=0.11.0,<0.12.0"]' in pyproject
+    assert 'dependencies = ["kida-templates>=0.11.0,<0.14.0"]' in pyproject
     assert 'http = ["uvicorn>=0.51.0,<0.52.0"]' in pyproject
 
 
