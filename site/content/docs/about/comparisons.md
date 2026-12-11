@@ -122,10 +122,10 @@ Choose Milo when drift between the CLI and agent surface is the problem you
 want the framework to own. Milo is not currently the broadest remote MCP
 platform or the largest CLI ecosystem.
 
-Milo currently serves the locked MCP 2026-07-28 release candidate through
-stdio and dependency-free ASGI HTTP, while retaining legacy 2025-11-25 over
-stdio. Final 2026-07-28 conformance and full JSON Schema 2020-12 validation
-remain explicit pre-launch proof items; see the [conformance matrix](https://github.com/lbliii/milo-cli/blob/main/docs/mcp-2026-07-28-conformance.md).
+Milo serves the final MCP 2026-07-28 specification through stdio and
+dependency-free ASGI HTTP, while retaining legacy 2025-11-25 over stdio. The
+official MCP conformance suite runs against Milo, and argument validation
+uses a documented, bounded JSON Schema 2020-12 subset; see the [conformance matrix](https://github.com/lbliii/milo-cli/blob/main/docs/mcp-2026-07-28-conformance.md).
 
 ## Scoped Performance Receipts
 

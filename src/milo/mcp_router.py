@@ -24,6 +24,13 @@ __all__ = [
 ]
 
 
+_ABSENT = object()
+_SERVER_INFO_META_KEY = "io.modelcontextprotocol/serverInfo"
+_CACHEABLE_LIST_METHODS = frozenset(
+    {"server/discover", "tools/list", "resources/list", "resources/templates/list", "prompts/list"}
+)
+
+
 class MethodNotFoundError(ValueError):
     """Raised when a JSON-RPC method is not implemented."""
 
@@ -110,13 +117,25 @@ def dispatch(handler: MCPHandler, method: str, params: dict[str, Any]) -> dict[s
             result = handler.list_resources(params)
         case "resources/read":
             result = handler.read_resource(params)
+        case "resources/templates/list":
+            list_templates = getattr(handler, "list_resource_templates", None)
+            result = (
+                list_templates(params) if callable(list_templates) else {"resourceTemplates": []}
+            )
         case "prompts/list":
             result = handler.list_prompts(params)
         case "prompts/get":
             result = handler.get_prompt(params)
         case _:
             raise MethodNotFoundError(f"Unknown method: {method!r}")
-    return _decorate_result(method, protocol_version, result)
+    server_info = getattr(handler, "server_info", None)
+    identity = server_info() if callable(server_info) else None
+    return _decorate_result(
+        method,
+        protocol_version,
+        result,
+        identity if isinstance(identity, dict) else None,
+    )
 
 
 def _validate_requested_protocol(params: dict[str, Any]) -> str:
@@ -125,7 +144,9 @@ def _validate_requested_protocol(params: dict[str, Any]) -> str:
     Legacy 2025-11-25 clients negotiate with ``initialize`` and do not send
     request metadata, so absent metadata remains accepted for backward
     compatibility. A modern 2026-07-28 request must name the revision and
-    carry client identity plus capabilities.
+    carry client capabilities. Client identity is a SHOULD in the final
+    specification, so it is optional, but a supplied identity must be a
+    well-formed Implementation object.
     """
     meta = params.get("_meta")
     if not isinstance(meta, dict):
@@ -143,8 +164,14 @@ def _validate_requested_protocol(params: dict[str, Any]) -> str:
     if requested not in SUPPORTED_MCP_VERSIONS:
         raise UnsupportedProtocolVersionError(str(requested))
     if requested == MCP_VERSION:
-        missing = [key for key in required_keys[1:] if not isinstance(meta.get(key), dict)]
-        client_info = meta.get(MCP_CLIENT_INFO_META_KEY)
+        missing = (
+            []
+            if isinstance(meta.get(MCP_CLIENT_CAPABILITIES_META_KEY), dict)
+            else [MCP_CLIENT_CAPABILITIES_META_KEY]
+        )
+        client_info = meta.get(MCP_CLIENT_INFO_META_KEY, _ABSENT)
+        if client_info is not _ABSENT and not isinstance(client_info, dict):
+            missing.append(MCP_CLIENT_INFO_META_KEY)
         if isinstance(client_info, dict):
             missing.extend(
                 f"{MCP_CLIENT_INFO_META_KEY}.{field}"
@@ -160,14 +187,22 @@ def _decorate_result(
     method: str,
     protocol_version: str,
     result: dict[str, Any],
+    server_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Add modern result and cache metadata without changing legacy replies."""
+    """Add modern result, cache, and server identity metadata.
+
+    Legacy replies are returned unchanged.
+    """
     modern = protocol_version == MCP_VERSION or method == "server/discover"
     if not modern:
         return result
     decorated = dict(result)
     decorated.setdefault("resultType", "complete")
-    if method in {"tools/list", "resources/list", "prompts/list"}:
+    if server_info is not None:
+        meta = dict(decorated.get("_meta") or {})
+        meta.setdefault(_SERVER_INFO_META_KEY, server_info)
+        decorated["_meta"] = meta
+    if method in _CACHEABLE_LIST_METHODS:
         decorated.setdefault("ttlMs", 30_000)
         decorated.setdefault("cacheScope", "private")
     elif method == "resources/read":

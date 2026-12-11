@@ -15,3 +15,5 @@ public/
 reports/
 .context/
 .tasks.json
+.conformance-results
+.conformance-results.server.log

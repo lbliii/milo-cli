@@ -111,7 +111,7 @@ class MCPASGIApp:
         method = str(scope.get("method", "GET")).upper()
         headers = _collect_headers(scope.get("headers", ()))
         try:
-            self._validate_origin(headers)
+            self._validate_origin(headers, scope)
         except _HTTPProblemError as problem:
             await self._send_problem(send, request_id=None, problem=problem)
             return
@@ -222,7 +222,7 @@ class MCPASGIApp:
 
         return asyncio.create_task(asyncio.to_thread(run)), notifications
 
-    def _validate_origin(self, headers: dict[bytes, list[bytes]]) -> None:
+    def _validate_origin(self, headers: dict[bytes, list[bytes]], scope: ASGIScope) -> None:
         raw = _single_header(headers, b"origin", status=403)
         if raw is None:
             return
@@ -238,7 +238,10 @@ class MCPASGIApp:
             or parsed.path
             or parsed.query
             or parsed.fragment
-            or canonical not in self._allowed_origins
+            or (
+                canonical not in self._allowed_origins
+                and not _is_same_loopback_origin(parsed, headers, scope)
+            )
         ):
             raise _HTTPProblemError(403, -32600, "Origin is not allowed")
 
@@ -303,6 +306,42 @@ class MCPASGIApp:
             elif message_type == "lifespan.shutdown":
                 await send({"type": "lifespan.shutdown.complete"})
                 return
+
+
+def _is_same_loopback_origin(
+    origin: Any,
+    headers: dict[bytes, list[bytes]],
+    scope: ASGIScope,
+) -> bool:
+    """Accept a loopback Origin only when the request also targets loopback.
+
+    A DNS-rebinding page served from another site carries that site's Origin
+    and Host, so it never matches. A page served from the local server itself
+    (same loopback host and port) is same-origin and is allowed without an
+    explicit allowlist entry, matching the MCP reference SDK default.
+    """
+    origin_host = origin.hostname
+    if origin_host is None or not _is_loopback_host(origin_host):
+        return False
+    raw_host = headers.get(b"host", [])
+    if len(raw_host) != 1:
+        return False
+    try:
+        host_value = raw_host[0].decode("ascii").lower()
+    except UnicodeDecodeError:
+        return False
+    requested = urlsplit(f"//{host_value}")
+    if requested.hostname is None or not _is_loopback_host(requested.hostname):
+        return False
+    client = scope.get("client")
+    if (
+        isinstance(client, (list, tuple))
+        and client
+        and isinstance(client[0], str)
+        and not _is_loopback_host(client[0])
+    ):
+        return False
+    return origin.netloc.lower() == host_value
 
 
 def _collect_headers(raw_headers: Iterable[tuple[bytes, bytes]]) -> dict[bytes, list[bytes]]:
@@ -438,6 +477,16 @@ def _validate_mirrored_headers(
     meta = params.get("_meta")
     body_version = meta.get(MCP_PROTOCOL_VERSION_META_KEY) if isinstance(meta, dict) else None
     header_version = _decoded_header(headers, b"mcp-protocol-version", "MCP-Protocol-Version")
+    if body_version is None:
+        # The final 2026-07-28 revision treats absent request metadata as
+        # Invalid params, not as a header/body disagreement.
+        missing = "_meta" if not isinstance(meta, dict) else MCP_PROTOCOL_VERSION_META_KEY
+        raise _HTTPProblemError(
+            400,
+            -32602,
+            f"Modern MCP request metadata is missing: {missing}",
+            {"missing": [missing]},
+        )
     if not isinstance(body_version, str) or header_version != body_version:
         raise _header_mismatch("MCP-Protocol-Version", header_version, body_version)
     if body_version != MCP_VERSION:

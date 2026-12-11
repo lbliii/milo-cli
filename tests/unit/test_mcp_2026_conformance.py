@@ -1,4 +1,4 @@
-"""MCP 2026-07-28 release-candidate conformance and legacy parity."""
+"""MCP 2026-07-28 conformance and legacy parity."""
 
 from __future__ import annotations
 
@@ -103,13 +103,13 @@ def test_server_discover_advertises_both_eras_and_complete_result(cli: CLI) -> N
     assert result["resultType"] == "complete"
 
 
-def test_modern_requests_require_identity_and_capability_metadata(cli: CLI) -> None:
+def test_modern_requests_require_capability_metadata(cli: CLI) -> None:
     params = {"_meta": {MCP_PROTOCOL_VERSION_META_KEY: MCP_VERSION}}
 
     with pytest.raises(InvalidRequestMetadataError) as caught:
         dispatch(_CLIHandler(cli), "tools/list", params)
 
-    assert caught.value.missing == [MCP_CLIENT_INFO_META_KEY, MCP_CLIENT_CAPABILITIES_META_KEY]
+    assert caught.value.missing == [MCP_CLIENT_CAPABILITIES_META_KEY]
     code, data = _classify_exception(caught.value)
     assert code == -32602
     assert data is not None
