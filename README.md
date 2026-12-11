@@ -28,14 +28,15 @@ directory. `uv` downloads Python 3.14 and Milo when needed:
 ```bash milo-docs:skip reason=downloads-package-and-creates-project
 uvx --python 3.14 --from milo-cli milo new hello_milo
 uv run --python 3.14 --with milo-cli python hello_milo/app.py greet --name World
-uv run --python 3.14 --with milo-cli milo verify hello_milo/app.py
+uv run --python 3.14 --with milo-cli milo verify hello_milo/app.py --transport both
 ```
 
-The command prints `Hello, World!`. The ten-check verifier
+The command prints `Hello, World!`. The verifier
 ([evidence: verify-ten-check-conformance](./public-claims.json)) exercises
 import, schema generation, MCP discovery, MCP Apps conformance, gateway
-projection, and a real subprocess JSON-RPC handshake. Do not register a new
-tool until it reports zero failures.
+projection, a real subprocess JSON-RPC handshake, and, with `--transport both`,
+the dependency-free ASGI HTTP transport. Do not register a new tool until it
+reports zero failures.
 
 Give Claude Code the same file as a local stdio MCP server:
 
@@ -89,7 +90,11 @@ That definition becomes:
 - **One contract, not synchronized wrappers.** A renamed option or tighter
   constraint cannot quietly update the CLI while leaving the MCP tool behind.
 - **Verification is part of the product.** `milo verify app.py` checks the
-  assembled application, not just an isolated schema.
+  assembled application, not just an isolated schema. `--transport both` also
+  proves the dependency-free ASGI HTTP transport.
+- **Stdio and embeddable HTTP.** The same command contract runs locally with
+  `--mcp`, inside an ASGI host through `cli.asgi_app()`, or through the
+  optional `milo-cli[http]` adapter. Uvicorn stays out of the base install.
 - **Humans and agents get appropriate presentation.** A person can receive a
   confirmation flow or terminal UI while an agent receives structured input,
   progress, errors, and results.
