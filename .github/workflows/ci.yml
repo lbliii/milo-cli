@@ -169,6 +169,9 @@ jobs:
       # Fork PRs get no secrets, so both steps are skipped for them.
       - name: Mint Kida App token
         id: kida-app-token
+        # Until the Kida App is installed on this repo, minting 404s; fall back to
+        # GITHUB_TOKEN so the coverage comment still posts and CI stays green.
+        continue-on-error: true
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -186,7 +189,7 @@ jobs:
           data-format: lcov
           post-to: pr-comment
           comment-header: coverage-report
-          token: ${{ steps.kida-app-token.outputs.token }}
+          token: ${{ steps.kida-app-token.outputs.token || secrets.GITHUB_TOKEN }}
 
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
