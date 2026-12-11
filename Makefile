@@ -3,7 +3,7 @@
 PYTHON_VERSION ?= 3.14t
 VENV_DIR ?= .venv
 
-.PHONY: all help setup install test test-cov showcase-test chirp-canary furatena-canary lint format format-check ty bench docs-test check-templates check-dependency-imports check-internal-imports preflight graphify-baseline ci clean build release-status gh-release changelog changelog-draft
+.PHONY: all help setup install test test-cov showcase-test mcp-conformance chirp-canary furatena-canary lint format format-check ty bench docs-test check-templates check-dependency-imports check-internal-imports preflight graphify-baseline ci clean build release-status gh-release changelog changelog-draft
 
 all: help
 
@@ -17,6 +17,7 @@ help:
 	@echo "  make test      - pytest (tests/ only)"
 	@echo "  make test-cov  - pytest + coverage (fail under 80%)"
 	@echo "  make showcase-test - Waypoint tests + Milo verifier"
+	@echo "  make mcp-conformance - official MCP 2026-07-28 conformance suite (needs npx)"
 	@echo "  make chirp-canary - exact released Milo/Chirp downstream contract"
 	@echo "  make furatena-canary - advisory Furatena 57910c0 tests on Kida 0.12.0"
 	@echo "  make bench     - pytest-benchmark (benchmarks/)"
@@ -54,6 +55,9 @@ bench:
 docs-test:
 	uv run python scripts/check_templates.py
 	uv run python scripts/check_docs_snippets.py
+
+mcp-conformance:
+	./scripts/run_mcp_conformance.sh
 
 showcase-test:
 	PYTHON_GIL=0 uv run pytest tests/test_waypoint*.py -q --tb=short --timeout=120

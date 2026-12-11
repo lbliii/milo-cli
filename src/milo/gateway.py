@@ -478,6 +478,10 @@ class GatewayHandler:
             "instructions": self._instructions(),
         }
 
+    def server_info(self) -> dict[str, Any]:
+        """Identity attached to every modern result's _meta."""
+        return _gateway_server_info()
+
     def server_discover(self, params: dict[str, Any]) -> dict[str, Any]:
         return {
             "supportedVersions": list(_SUPPORTED_MCP_VERSIONS),

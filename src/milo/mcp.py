@@ -93,11 +93,13 @@ def client_supports_ui(params: dict[str, Any]) -> bool:
 
 
 def _server_info(cli: CLI) -> dict[str, Any]:
-    return {
+    info: dict[str, Any] = {
         "name": cli.name or _SERVER_NAME,
         "version": cli.version or _server_version,
-        "title": cli.description,
     }
+    if cli.description:
+        info["title"] = cli.description
+    return info
 
 
 def _to_text(result: Any) -> str:
@@ -127,6 +129,10 @@ class CLIHandler:
             "serverInfo": _server_info(self._cli),
             "instructions": self._cli.description,
         }
+
+    def server_info(self) -> dict[str, Any]:
+        """Identity attached to every modern result's _meta."""
+        return _server_info(self._cli)
 
     def server_discover(self, params: dict[str, Any]) -> dict[str, Any]:
         return {

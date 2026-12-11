@@ -13,6 +13,7 @@ import types
 import typing
 import warnings
 from collections.abc import Callable, Mapping
+from contextvars import ContextVar
 from typing import Any, Literal, Union, get_args, get_origin
 
 # ---------------------------------------------------------------------------
@@ -162,6 +163,155 @@ def function_to_schema(
     return schema
 
 
+#: JSON Schema dialects Milo validates. MCP 2026-07-28 makes 2020-12 the
+#: default when a schema has no $schema field.
+SUPPORTED_SCHEMA_DIALECTS = frozenset(
+    {
+        "https://json-schema.org/draft/2020-12/schema",
+        "https://json-schema.org/draft/2020-12/schema#",
+    }
+)
+
+#: 2020-12 keywords Milo deliberately does not evaluate. A schema that uses
+#: one is rejected with a clear error instead of being treated as permissive.
+UNSUPPORTED_SCHEMA_KEYWORDS = frozenset(
+    {
+        "$dynamicRef",
+        "$dynamicAnchor",
+        "$recursiveRef",
+        "$recursiveAnchor",
+        "unevaluatedProperties",
+        "unevaluatedItems",
+        "dependentSchemas",
+    }
+)
+
+#: Resource bounds for composition keywords (MCP 2026-07-28, "Composition-
+#: Keyword Resource Use"). They stop a hostile schema from turning argument
+#: validation into a denial-of-service vector.
+MAX_SCHEMA_DEPTH = 64
+MAX_SCHEMA_EVALUATIONS = 10_000
+
+_SCHEMA_SUBSCHEMA_KEYS = (
+    "items",
+    "additionalProperties",
+    "not",
+    "if",
+    "then",
+    "else",
+    "contains",
+    "propertyNames",
+)
+_SCHEMA_SUBSCHEMA_LISTS = ("anyOf", "allOf", "oneOf", "prefixItems")
+_SCHEMA_SUBSCHEMA_MAPS = ("properties", "patternProperties", "$defs", "definitions")
+
+
+class UnsupportedSchemaError(ValueError):
+    """Raised when a command schema needs JSON Schema features Milo rejects."""
+
+
+class _SchemaBudgetExceededError(Exception):
+    """Internal: escapes composition keywords that swallow InputError."""
+
+    def __init__(self, argument: str) -> None:
+        super().__init__(argument)
+        self.argument = argument
+
+
+class _Budget:
+    __slots__ = ("remaining",)
+
+    def __init__(self) -> None:
+        self.remaining = MAX_SCHEMA_EVALUATIONS
+
+
+_budget: ContextVar[_Budget | None] = ContextVar("milo_schema_budget", default=None)
+
+
+def check_schema_support(schema: Mapping[str, Any]) -> list[str]:
+    """Return problems that stop Milo from validating *schema* faithfully.
+
+    An empty list means every keyword is inside Milo's bounded 2020-12
+    subset. Problems include an unsupported $schema dialect, keywords in
+    UNSUPPORTED_SCHEMA_KEYWORDS, non-local $ref targets (never fetched, per
+    MCP 2026-07-28), unresolvable local refs, and nesting deeper than
+    MAX_SCHEMA_DEPTH.
+    """
+    problems: list[str] = []
+    dialect = schema.get("$schema")
+    if dialect is not None and dialect not in SUPPORTED_SCHEMA_DIALECTS:
+        problems.append(f"unsupported JSON Schema dialect {dialect!r}; use 2020-12")
+
+    def walk(node: Any, path: str, depth: int) -> None:
+        if not isinstance(node, Mapping):
+            return
+        if depth > MAX_SCHEMA_DEPTH:
+            problems.append(f"{path}: schema nesting exceeds {MAX_SCHEMA_DEPTH} levels")
+            return
+        problems.extend(
+            f"{path}: keyword {keyword!r} is not supported"
+            for keyword in sorted(UNSUPPORTED_SCHEMA_KEYWORDS.intersection(node))
+        )
+        ref = node.get("$ref")
+        if isinstance(ref, str):
+            if not ref.startswith("#"):
+                problems.append(f"{path}: non-local $ref {ref!r} is never dereferenced")
+            elif _lookup_pointer(schema, ref) is None:
+                problems.append(f"{path}: unresolvable $ref {ref!r}")
+        for key in _SCHEMA_SUBSCHEMA_KEYS:
+            if key in node:
+                walk(node[key], f"{path}/{key}", depth + 1)
+        for key in _SCHEMA_SUBSCHEMA_LISTS:
+            children = node.get(key)
+            if isinstance(children, list):
+                for index, child in enumerate(children):
+                    walk(child, f"{path}/{key}/{index}", depth + 1)
+        for key in _SCHEMA_SUBSCHEMA_MAPS:
+            children = node.get(key)
+            if isinstance(children, Mapping):
+                for name, child in children.items():
+                    walk(child, f"{path}/{key}/{name}", depth + 1)
+
+    walk(schema, "#", 0)
+    return problems
+
+
+def _lookup_pointer(root: Mapping[str, Any], ref: str) -> Any:
+    if ref == "#":
+        return root
+    if not ref.startswith("#/"):
+        return None
+    node: Any = root
+    for raw in ref[2:].split("/"):
+        token = raw.replace("~1", "/").replace("~0", "~")
+        if isinstance(node, dict) and token in node:
+            node = typing.cast("dict[str, Any]", node)[token]
+        elif isinstance(node, list) and token.isdigit() and int(token) < len(node):
+            node = node[int(token)]
+        else:
+            return None
+    return node if isinstance(node, Mapping) else None
+
+
+@functools.lru_cache(maxsize=256)
+def _schema_problems_cached(schema_json: str) -> tuple[str, ...]:
+    return tuple(check_schema_support(json.loads(schema_json)))
+
+
+def _ensure_supported_schema(schema: Mapping[str, Any]) -> None:
+    try:
+        key = json.dumps(schema, sort_keys=True, default=str)
+    except TypeError, ValueError:
+        problems: tuple[str, ...] = tuple(check_schema_support(schema))
+    else:
+        problems = _schema_problems_cached(key)
+    if problems:
+        raise UnsupportedSchemaError(
+            "Command schema is outside Milo's supported JSON Schema 2020-12 subset: "
+            + "; ".join(problems)
+        )
+
+
 def validate_arguments(
     schema: dict[str, Any],
     arguments: Mapping[str, Any],
@@ -171,7 +321,38 @@ def validate_arguments(
     The returned mapping is a new dictionary. String inputs are coerced only
     when the schema declares a non-string primitive, array, or object type.
     Unknown and missing arguments are rejected before handler execution.
+
+    Milo validates a bounded JSON Schema 2020-12 subset: type (single or
+    list), enum, const, string/number/array/object constraints, local $ref,
+    anyOf, allOf, oneOf, not, if/then/else, prefixItems, contains,
+    patternProperties, propertyNames, and dependentRequired. Schemas that need
+    anything else raise UnsupportedSchemaError; evaluation is capped by
+    MAX_SCHEMA_DEPTH and MAX_SCHEMA_EVALUATIONS.
     """
+    _ensure_supported_schema(schema)
+    token = _budget.set(_Budget())
+    try:
+        return _validate_arguments(schema, arguments)
+    except _SchemaBudgetExceededError as exc:
+        _raise_argument_error(
+            code_name="INP_ARGUMENT_CONSTRAINT",
+            argument=exc.argument,
+            message=(
+                f"Argument {exc.argument!r} needs more than {MAX_SCHEMA_EVALUATIONS} "
+                "schema evaluations."
+            ),
+            constraint={"maxSchemaEvaluations": MAX_SCHEMA_EVALUATIONS},
+            reason="schema_budget_exceeded",
+            suggestion="Simplify the value or the command schema.",
+        )
+    finally:
+        _budget.reset(token)
+
+
+def _validate_arguments(
+    schema: dict[str, Any],
+    arguments: Mapping[str, Any],
+) -> dict[str, Any]:
     properties = schema.get("properties", {})
     required = schema.get("required", ())
 
@@ -220,10 +401,28 @@ def _validate_schema_value(
     argument: str,
     root: dict[str, Any],
 ) -> Any:
+    budget = _budget.get()
+    if budget is not None:
+        budget.remaining -= 1
+        if budget.remaining < 0:
+            raise _SchemaBudgetExceededError(argument)
+    if isinstance(value_schema, bool):
+        if value_schema:
+            return value
+        _raise_argument_error(
+            code_name="INP_UNEXPECTED_ARGUMENT",
+            argument=argument,
+            message=f"Argument {argument!r} is not allowed.",
+            constraint={"schema": False},
+            reason="unexpected_argument",
+            suggestion=f"Remove {argument!r}.",
+        )
     value_schema = _resolve_schema_ref(value_schema, root)
 
     if value is None and value_schema.get("default", object()) is None:
         return None
+
+    value = _validate_composition(value, value_schema, argument=argument, root=root)
 
     if "anyOf" in value_schema:
         from milo.errors import InputError
@@ -243,7 +442,25 @@ def _validate_schema_value(
         )
 
     expected = value_schema.get("type")
-    coerced = _coerce_schema_type(value, expected, argument=argument)
+    if isinstance(expected, list):
+        coerced = _coerce_type_union(value, expected, argument=argument)
+        expected = _json_type(coerced)
+        if expected == "integer" and "number" in value_schema["type"]:
+            expected = "number"
+    else:
+        coerced = _coerce_schema_type(value, expected, argument=argument)
+        if expected is None:
+            # Untyped 2020-12 schemas still apply the constraints that match
+            # the instance's JSON type.
+            expected = _json_type(coerced)
+
+    if "const" in value_schema and not _json_equal(coerced, value_schema["const"]):
+        _raise_constraint_error(
+            argument,
+            "const",
+            value_schema["const"],
+            f"Use exactly {value_schema['const']!r}.",
+        )
 
     if "enum" in value_schema and coerced not in value_schema["enum"]:
         _raise_constraint_error(
@@ -267,11 +484,123 @@ def _validate_schema_value(
 
 def _resolve_schema_ref(value_schema: dict[str, Any], root: dict[str, Any]) -> dict[str, Any]:
     ref = value_schema.get("$ref")
-    prefix = "#/$defs/"
-    if not isinstance(ref, str) or not ref.startswith(prefix):
+    if not isinstance(ref, str):
         return value_schema
-    resolved = root.get("$defs", {}).get(ref.removeprefix(prefix))
-    return resolved if isinstance(resolved, dict) else value_schema
+    resolved = _lookup_pointer(root, ref)
+    if not isinstance(resolved, dict):
+        raise UnsupportedSchemaError(f"Unresolvable $ref {ref!r}")
+    siblings = {key: item for key, item in value_schema.items() if key != "$ref"}
+    if not siblings:
+        return resolved
+    # 2020-12 applies $ref alongside sibling keywords.
+    return {**siblings, "allOf": [*siblings.get("allOf", ()), resolved]}
+
+
+def _validate_composition(
+    value: Any,
+    value_schema: dict[str, Any],
+    *,
+    argument: str,
+    root: dict[str, Any],
+) -> Any:
+    """Apply allOf, oneOf, not, and if/then/else before type checks."""
+    from milo.errors import InputError
+
+    for candidate in value_schema.get("allOf", ()):
+        value = _validate_schema_value(value, candidate, argument=argument, root=root)
+
+    if "oneOf" in value_schema:
+        matches: list[Any] = []
+        for candidate in value_schema["oneOf"]:
+            try:
+                matches.append(
+                    _validate_schema_value(value, candidate, argument=argument, root=root)
+                )
+            except InputError:
+                continue
+        if len(matches) != 1:
+            _raise_argument_error(
+                code_name="INP_ARGUMENT_TYPE",
+                argument=argument,
+                message=(
+                    f"Argument {argument!r} must match exactly one allowed schema; "
+                    f"it matched {len(matches)}."
+                ),
+                constraint={"oneOf": value_schema["oneOf"]},
+                reason="type_mismatch",
+                suggestion="Use a value matching exactly one declared alternative.",
+            )
+        value = matches[0]
+
+    if "not" in value_schema:
+        try:
+            _validate_schema_value(value, value_schema["not"], argument=argument, root=root)
+        except InputError:
+            pass
+        else:
+            _raise_constraint_error(
+                argument,
+                "not",
+                value_schema["not"],
+                "Use a value that does not match the excluded schema.",
+            )
+
+    if "if" in value_schema:
+        try:
+            _validate_schema_value(value, value_schema["if"], argument=argument, root=root)
+        except InputError:
+            branch = value_schema.get("else")
+        else:
+            branch = value_schema.get("then")
+        if branch is not None:
+            value = _validate_schema_value(value, branch, argument=argument, root=root)
+    return value
+
+
+def _json_type(value: Any) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, int):
+        return "integer"
+    if isinstance(value, float):
+        return "integer" if value.is_integer() else "number"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, list):
+        return "array"
+    if isinstance(value, dict):
+        return "object"
+    return "unknown"
+
+
+def _json_equal(left: Any, right: Any) -> bool:
+    if isinstance(left, bool) or isinstance(right, bool):
+        return type(left) is type(right) and left == right
+    return left == right
+
+
+def _coerce_type_union(value: Any, expected: list[Any], *, argument: str) -> Any:
+    """Coerce against a 2020-12 type list, preferring an exact JSON type match."""
+    from milo.errors import InputError
+
+    actual = _json_type(value)
+    if actual in expected or (actual == "integer" and "number" in expected):
+        return value
+    for candidate in expected:
+        try:
+            return _coerce_schema_type(value, candidate, argument=argument)
+        except InputError:
+            continue
+    _raise_argument_error(
+        code_name="INP_ARGUMENT_TYPE",
+        argument=argument,
+        message=f"Argument {argument!r} must be one of types {expected!r}.",
+        constraint={"type": expected},
+        reason="type_mismatch",
+        suggestion=f"Provide {argument!r} as one of: {', '.join(map(str, expected))}.",
+    )
 
 
 def _coerce_schema_type(value: Any, expected: Any, *, argument: str) -> Any:
@@ -378,6 +707,16 @@ def _validate_number_constraints(
                 value_schema[key],
                 f"Use a value {wording} {value_schema[key]}.",
             )
+    divisor = value_schema.get("multipleOf")
+    if isinstance(divisor, (int, float)) and divisor > 0:
+        quotient = value / divisor
+        if not math.isclose(quotient, round(quotient), rel_tol=0, abs_tol=1e-9):
+            _raise_constraint_error(
+                argument,
+                "multipleOf",
+                divisor,
+                f"Use a multiple of {divisor}.",
+            )
 
 
 def _validate_array_constraints(
@@ -409,15 +748,75 @@ def _validate_array_constraints(
             True,
             "Remove duplicate items.",
         )
+    prefix = value_schema.get("prefixItems")
+    prefix_len = 0
+    if isinstance(prefix, list):
+        prefix_len = min(len(prefix), len(value))
+        for index in range(prefix_len):
+            value[index] = _validate_schema_value(
+                value[index],
+                prefix[index],
+                argument=f"{argument}[{index}]",
+                root=root,
+            )
+    if "contains" in value_schema:
+        _validate_contains(value, value_schema, argument, root)
     item_schema = value_schema.get("items")
+    if item_schema is False and len(value) > prefix_len:
+        _raise_constraint_error(
+            argument,
+            "items",
+            False,
+            f"Provide at most {prefix_len} item(s).",
+        )
     if isinstance(item_schema, dict):
         for index, item in enumerate(value):
+            if index < prefix_len:
+                continue
             value[index] = _validate_schema_value(
                 item,
                 item_schema,
                 argument=f"{argument}[{index}]",
                 root=root,
             )
+
+
+def _validate_contains(
+    value: list[Any],
+    value_schema: dict[str, Any],
+    argument: str,
+    root: dict[str, Any],
+) -> None:
+    from milo.errors import InputError
+
+    matched = 0
+    for index, item in enumerate(value):
+        try:
+            _validate_schema_value(
+                item,
+                value_schema["contains"],
+                argument=f"{argument}[{index}]",
+                root=root,
+            )
+        except InputError:
+            continue
+        matched += 1
+    minimum = value_schema.get("minContains", 1)
+    maximum = value_schema.get("maxContains")
+    if matched < minimum:
+        _raise_constraint_error(
+            argument,
+            "minContains",
+            minimum,
+            f"Provide at least {minimum} item(s) matching the contains schema.",
+        )
+    if maximum is not None and matched > maximum:
+        _raise_constraint_error(
+            argument,
+            "maxContains",
+            maximum,
+            f"Provide at most {maximum} item(s) matching the contains schema.",
+        )
 
 
 def _validate_object_constraints(
@@ -439,8 +838,49 @@ def _validate_object_constraints(
                 suggestion=f"Provide {argument}.{name!s}.",
             )
 
+    for key, bound, wording in (
+        ("minProperties", lambda n: len(value) >= n, "at least"),
+        ("maxProperties", lambda n: len(value) <= n, "at most"),
+    ):
+        if key in value_schema and not bound(value_schema[key]):
+            _raise_constraint_error(
+                argument,
+                key,
+                value_schema[key],
+                f"Provide {wording} {value_schema[key]} field(s).",
+            )
+    for trigger, needed in value_schema.get("dependentRequired", {}).items():
+        if trigger in value:
+            for name in needed:
+                if name not in value:
+                    _raise_argument_error(
+                        code_name="INP_REQUIRED_ARGUMENT",
+                        argument=f"{argument}.{name}",
+                        message=f"Field {name!r} is required when {trigger!r} is present.",
+                        constraint={"dependentRequired": {trigger: needed}},
+                        reason="missing_required_argument",
+                        suggestion=f"Provide {argument}.{name!s}.",
+                    )
+    names_schema = value_schema.get("propertyNames")
+    if names_schema is not None:
+        for name in value:
+            _validate_schema_value(name, names_schema, argument=f"{argument}.{name}", root=root)
+    patterns = value_schema.get("patternProperties", {})
+
     validated = dict(value)
     for name, item in value.items():
+        matched_pattern = False
+        for pattern, pattern_schema in patterns.items():
+            if _re.search(pattern, name) is not None:
+                matched_pattern = True
+                validated[name] = _validate_schema_value(
+                    validated[name],
+                    pattern_schema,
+                    argument=f"{argument}.{name}",
+                    root=root,
+                )
+        if matched_pattern and name not in properties:
+            continue
         if name in properties:
             validated[name] = _validate_schema_value(
                 item,
