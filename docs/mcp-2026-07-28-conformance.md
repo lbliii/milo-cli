@@ -118,3 +118,16 @@ tests in tests/unit/test_mcp_2026_conformance.py, and `milo verify`.
 - [x] Full JSON Schema 2020-12 acceptance and bounded validation decision ([decision](#json-schema-2020-12-decision), tests/unit/test_schema_2020_12.py)
 - [x] Re-run the audit against the July 28 final schema and official conformance suite ([results](#official-conformance-suite), `make mcp-conformance`)
 - [x] Remove the release-candidate qualifier only after both blockers pass
+
+## Features out of scope for now
+
+Lawrence decided on December 11, 2026 that the following MCP features are out
+of scope for now, and go on the roadmap only when an app actually needs one:
+
+- Image, audio, embedded-resource, and mixed media content in tools, resources,
+  and prompts (`tools-call-image`, `tools-call-audio`,
+  `tools-call-embedded-resource`, `tools-call-mixed-content`,
+  `prompts-get-embedded-resource`, `prompts-get-with-image`).
+- Autocomplete (`completion-complete`).
+- Tools that ask the client for input mid-call, Multi Round-Trip Requests
+  (`input-required-result-*`).

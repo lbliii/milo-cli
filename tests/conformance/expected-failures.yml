@@ -41,3 +41,8 @@ server:
   - input-required-result-tampered-state
   - input-required-result-capability-check
   - input-required-result-validate-input
+
+# Out of scope for now (Lawrence, December 11, 2026): image/audio/embedded
+# media content, autocomplete, and mid-call input requests (Multi Round-Trip
+# Requests). They join the roadmap only when an app actually needs one.
+# See docs/mcp-2026-07-28-conformance.md, "Features out of scope for now".
