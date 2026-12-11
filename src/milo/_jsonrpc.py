@@ -1,81 +1,34 @@
-"""Shared JSON-RPC output helpers for mcp.py and gateway.py."""
+"""Backwards-compatible names for ``milo.jsonrpc``.
 
-from __future__ import annotations
+New code should import from ``milo.jsonrpc``.
+"""
 
-import json
-import sys
-from typing import Any
+from milo import jsonrpc as _public
 
-MCP_VERSION = "2026-07-28"
-LEGACY_MCP_VERSION = "2025-11-25"
-SUPPORTED_MCP_VERSIONS = (MCP_VERSION, LEGACY_MCP_VERSION)
-MCP_PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion"
-MCP_CLIENT_INFO_META_KEY = "io.modelcontextprotocol/clientInfo"
-MCP_CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapabilities"
-UNSUPPORTED_PROTOCOL_VERSION = -32022
-HEADER_MISMATCH = -32020
-MISSING_REQUIRED_CLIENT_CAPABILITY = -32021
+HEADER_MISMATCH = _public.HEADER_MISMATCH
+LEGACY_MCP_VERSION = _public.LEGACY_MCP_VERSION
+MCP_CLIENT_CAPABILITIES_META_KEY = _public.MCP_CLIENT_CAPABILITIES_META_KEY
+MCP_CLIENT_INFO_META_KEY = _public.MCP_CLIENT_INFO_META_KEY
+MCP_PROTOCOL_VERSION_META_KEY = _public.MCP_PROTOCOL_VERSION_META_KEY
+MCP_VERSION = _public.MCP_VERSION
+MISSING_REQUIRED_CLIENT_CAPABILITY = _public.MISSING_REQUIRED_CLIENT_CAPABILITY
+SUPPORTED_MCP_VERSIONS = _public.SUPPORTED_MCP_VERSIONS
+UNSUPPORTED_PROTOCOL_VERSION = _public.UNSUPPORTED_PROTOCOL_VERSION
+_client_progress_token = _public.client_progress_token
+_parse_request = _public.parse_request
+_stderr = _public.log_stderr
+_write_error = _public.write_error
+_write_notification = _public.write_notification
+_write_result = _public.write_result
 
-
-def _parse_request(line: str) -> tuple[Any, str, dict[str, Any], bool] | None:
-    """Parse and validate one JSON-RPC request line.
-
-    Returns ``(id, method, params, is_notification)`` or ``None`` after writing
-    a JSON-RPC error response for malformed input.
-    """
-    try:
-        request = json.loads(line)
-    except json.JSONDecodeError:
-        _write_error(None, -32700, "Parse error")
-        return None
-
-    if not isinstance(request, dict):
-        _write_error(None, -32600, "Invalid Request")
-        return None
-
-    method = request.get("method")
-    if not isinstance(method, str) or not method:
-        _write_error(request.get("id"), -32600, "Invalid Request")
-        return None
-
-    params = request.get("params", {})
-    if params is None:
-        params = {}
-    if not isinstance(params, dict):
-        _write_error(request.get("id"), -32602, "Invalid params")
-        return None
-
-    return request.get("id"), method, params, "id" not in request
-
-
-def _write_result(req_id: Any, result: dict[str, Any]) -> None:
-    response = {"jsonrpc": "2.0", "id": req_id, "result": result}
-    sys.stdout.write(json.dumps(response) + "\n")
-    sys.stdout.flush()
-
-
-def _write_error(
-    req_id: Any, code: int, message: str, *, data: dict[str, Any] | None = None
-) -> None:
-    error_obj: dict[str, Any] = {"code": code, "message": message}
-    if data is not None:
-        error_obj["data"] = data
-    response = {
-        "jsonrpc": "2.0",
-        "id": req_id,
-        "error": error_obj,
-    }
-    sys.stdout.write(json.dumps(response) + "\n")
-    sys.stdout.flush()
-
-
-def _write_notification(method: str, params: dict[str, Any]) -> None:
-    """Write a JSON-RPC notification (no id field, no response expected)."""
-    notification = {"jsonrpc": "2.0", "method": method, "params": params}
-    sys.stdout.write(json.dumps(notification) + "\n")
-    sys.stdout.flush()
-
-
-def _stderr(message: str) -> None:
-    sys.stderr.write(message + "\n")
-    sys.stderr.flush()
+__all__ = [
+    "HEADER_MISMATCH",
+    "LEGACY_MCP_VERSION",
+    "MCP_CLIENT_CAPABILITIES_META_KEY",
+    "MCP_CLIENT_INFO_META_KEY",
+    "MCP_PROTOCOL_VERSION_META_KEY",
+    "MCP_VERSION",
+    "MISSING_REQUIRED_CLIENT_CAPABILITY",
+    "SUPPORTED_MCP_VERSIONS",
+    "UNSUPPORTED_PROTOCOL_VERSION",
+]

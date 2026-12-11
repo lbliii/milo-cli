@@ -27,12 +27,19 @@ from typing import Any
 from urllib.parse import quote
 
 from milo import __version__ as _server_version
-from milo._child import ChildProcess
-from milo._jsonrpc import LEGACY_MCP_VERSION as _LEGACY_MCP_VERSION
-from milo._jsonrpc import MCP_VERSION as _MCP_VERSION
-from milo._jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
-from milo._jsonrpc import _parse_request, _stderr, _write_error, _write_result
-from milo._mcp_router import dispatch
+from milo.child import ChildProcess
+from milo.jsonrpc import LEGACY_MCP_VERSION as _LEGACY_MCP_VERSION
+from milo.jsonrpc import MCP_CLIENT_CAPABILITIES_META_KEY as _MCP_CLIENT_CAPABILITIES_META_KEY
+from milo.jsonrpc import MCP_CLIENT_INFO_META_KEY as _MCP_CLIENT_INFO_META_KEY
+from milo.jsonrpc import MCP_PROTOCOL_VERSION_META_KEY as _MCP_PROTOCOL_VERSION_META_KEY
+from milo.jsonrpc import MCP_VERSION as _MCP_VERSION
+from milo.jsonrpc import SUPPORTED_MCP_VERSIONS as _SUPPORTED_MCP_VERSIONS
+from milo.jsonrpc import client_progress_token as _client_progress_token
+from milo.jsonrpc import log_stderr as _stderr
+from milo.jsonrpc import parse_request as _parse_request
+from milo.jsonrpc import write_error as _write_error
+from milo.jsonrpc import write_result as _write_result
+from milo.mcp_router import dispatch
 from milo.registry import list_clis
 
 _logger = logging.getLogger("milo.gateway")
@@ -246,9 +253,9 @@ def _idle_reaper(children: dict[str, ChildProcess]) -> None:
 
 
 def _classify_gateway_exception(exc: Exception) -> tuple[int, dict[str, Any] | None]:
-    from milo.mcp import _classify_exception
+    from milo.mcp import classify_exception
 
-    return _classify_exception(exc)
+    return classify_exception(exc)
 
 
 @dataclass
@@ -293,7 +300,7 @@ def _discover_one_child(
     return cli_name, tools, resources, prompts
 
 
-def _discover_all(
+def discover_all(
     clis: dict[str, dict[str, Any]],
     children: dict[str, ChildProcess],
 ) -> GatewayState:
@@ -440,7 +447,7 @@ def _discover_all(
     )
 
 
-class _GatewayHandler:
+class GatewayHandler:
     """MCPHandler implementation for the gateway (proxy to children)."""
 
     def __init__(
@@ -461,7 +468,7 @@ class _GatewayHandler:
         ]
 
     def initialize(self, params: dict[str, Any]) -> dict[str, Any]:
-        from milo.mcp import _client_supports_ui
+        from milo.mcp import client_supports_ui as _client_supports_ui
 
         self._ui_enabled = _client_supports_ui(params)
         return {
@@ -503,7 +510,7 @@ class _GatewayHandler:
         uri = params.get("uri", "")
         is_gateway_ui = isinstance(uri, str) and uri.startswith("ui://milo-gateway/")
         if is_gateway_ui and not self._ui_enabled_for(params):
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_UNSUPPORTED,
@@ -529,7 +536,7 @@ class _GatewayHandler:
         """Use connection state, or per-request capabilities for stateless clients."""
         meta = params.get("_meta")
         if isinstance(meta, dict) and "io.modelcontextprotocol/clientCapabilities" in meta:
-            from milo.mcp import _client_supports_ui
+            from milo.mcp import client_supports_ui as _client_supports_ui
 
             return _client_supports_ui(params)
         return self._ui_enabled
@@ -584,7 +591,7 @@ def _proxy_call(
 
     result = child.send_call(
         "tools/call",
-        {"name": original_name, "arguments": arguments, **_forwarded_meta(params)},
+        _forwarded_child_params({"name": original_name, "arguments": arguments}, params),
     )
     if "error" in result:
         error = result["error"]
@@ -606,7 +613,7 @@ def _proxy_resource(
     is_ui = isinstance(uri, str) and uri.startswith("ui://milo-gateway/")
     if uri not in resource_routing:
         if is_ui:
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_RESOURCE_NOT_FOUND,
@@ -617,7 +624,7 @@ def _proxy_resource(
                 },
                 suggestion="Call resources/list and use an advertised ui:// URI.",
             )
-        from milo._mcp_router import ResourceNotFoundError
+        from milo.mcp_router import ResourceNotFoundError
 
         raise ResourceNotFoundError(str(uri))
 
@@ -625,7 +632,7 @@ def _proxy_resource(
     child = children.get(cli_name)
     if not child:
         if is_ui:
-            from milo._errors import ErrorCode, MCPAppError
+            from milo.errors import ErrorCode, MCPAppError
 
             raise MCPAppError(
                 ErrorCode.UI_RESOURCE_READ,
@@ -643,12 +650,12 @@ def _proxy_resource(
     try:
         result = child.send_call(
             "resources/read",
-            {"uri": original_uri, **_forwarded_meta(params)},
+            _forwarded_child_params({"uri": original_uri}, params),
         )
     except Exception as exc:
         if not is_ui:
             raise
-        from milo._errors import ErrorCode, MCPAppError
+        from milo.errors import ErrorCode, MCPAppError
 
         raise MCPAppError(
             ErrorCode.UI_RESOURCE_READ,
@@ -663,7 +670,7 @@ def _proxy_resource(
         ) from exc
     error = result.get("error")
     if is_ui and isinstance(error, dict):
-        from milo._errors import ErrorCode, MCPAppError
+        from milo.errors import ErrorCode, MCPAppError
 
         child_data = error.get("data")
         reason = (
@@ -711,18 +718,52 @@ def _proxy_prompt(
 
     return child.send_call(
         "prompts/get",
-        {
-            "name": original_name,
-            "arguments": params.get("arguments", {}),
-            **_forwarded_meta(params),
-        },
+        _forwarded_child_params(
+            {"name": original_name, "arguments": params.get("arguments", {})},
+            params,
+        ),
     )
 
 
-def _forwarded_meta(params: dict[str, Any]) -> dict[str, Any]:
-    """Preserve request metadata for the child; ChildProcess sets its own identity."""
-    meta = params.get("_meta")
-    return {"_meta": dict(meta)} if isinstance(meta, dict) else {}
+_PROTOCOL_IDENTITY_META_KEYS = frozenset(
+    {
+        _MCP_PROTOCOL_VERSION_META_KEY,
+        _MCP_CLIENT_INFO_META_KEY,
+        _MCP_CLIENT_CAPABILITIES_META_KEY,
+    }
+)
+
+
+def _forwarded_child_params(
+    child_params: dict[str, Any], request_params: dict[str, Any]
+) -> dict[str, Any]:
+    """Forward trace context and a valid progress token to a child call.
+
+    Protocol identity stays off this payload. ``ChildProcess`` adds the
+    negotiated revision and gateway client metadata for stateless calls.
+    A boolean token is dropped. Integer ``0`` is kept. The tool name is
+    never used as a token.
+    """
+    meta = request_params.get("_meta")
+    if not isinstance(meta, dict):
+        return child_params
+    forwarded_meta = {
+        key: value
+        for key, value in meta.items()
+        if key not in _PROTOCOL_IDENTITY_META_KEYS and key != "progressToken"
+    }
+    token = _client_progress_token(request_params)
+    if token is not None:
+        forwarded_meta["progressToken"] = token
+    if not forwarded_meta:
+        return child_params
+    forwarded = dict(child_params)
+    forwarded["_meta"] = forwarded_meta
+    return forwarded
+
+
+_GatewayHandler = GatewayHandler
+_discover_all = discover_all
 
 
 if __name__ == "__main__":

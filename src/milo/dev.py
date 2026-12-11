@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from milo._types import Action
+from milo.types import Action
 
 # ---------------------------------------------------------------------------
 # File watcher abstraction

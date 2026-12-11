@@ -7,7 +7,8 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
-from milo._types import (
+from milo.input import is_tty
+from milo.types import (
     Action,
     FieldSpec,
     FieldState,
@@ -16,7 +17,6 @@ from milo._types import (
     Key,
     SpecialKey,
 )
-from milo.input._platform import is_tty
 
 __all__ = [
     "form",
@@ -239,7 +239,7 @@ def make_form_reducer(*specs: FieldSpec, navigate_on_submit: bool = False) -> Ca
     is submitted — useful in flows where the next screen should appear
     automatically after form completion.
     """
-    from milo._types import Put, ReducerResult
+    from milo.types import Put, ReducerResult
 
     initial = FormState(
         fields=_make_initial_fields(specs),

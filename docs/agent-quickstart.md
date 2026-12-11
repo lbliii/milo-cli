@@ -89,11 +89,14 @@ Look for these lines:
 
 ```
 **greet**: Say hello
-  Parameters: `--name` (string, **required**), `--loud` (boolean, optional, default: False)
+  Parameters:
+    - `--name` (string, **required**) — Person to greet.
+    - `--loud` (boolean, optional, default: False) — SHOUT if true.
 ```
 
-If `--name` shows `**required**` and `--loud` shows the default, the JSON Schema
-is correct. If not, check that type hints are on both parameters.
+If `--name` shows `**required**`, `--loud` shows the default, and both descriptions
+match the docstring, the shared command schema is correct. If not, check that type
+hints and `Args:` documentation are present for both parameters.
 
 ## Step 4 — Register with Claude
 
@@ -239,7 +242,7 @@ uv run milo verify my_cli/app.py
 ## Next
 
 - Rich schema constraints: `Annotated[str, MinLen(1), MaxLen(100)]`. See `AGENTS.md`.
-- Streaming progress: yield `Progress(step, total, status)` from a generator command.
+- Streaming progress: yield `Progress(step, total, status)` from a generator command. MCP emits `notifications/progress` only when the client sent a string or integer `params._meta.progressToken`, and the notification echoes that token (`0` included). No token means no progress notification.
 - Tool annotations: `@cli.command("deploy", annotations={"destructiveHint": True})`.
 - Optional embedded UI: pair `@cli.ui_resource("ui://...")` with
   `ui=MCPAppToolMeta("ui://...")`; keep the command's text/structured fallback.

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from milo._types import Action
+from milo.types import Action
 
 
 @dataclass(frozen=True, slots=True)

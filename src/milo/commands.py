@@ -12,7 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, NoReturn, cast
 
-from milo._command_defs import (
+from milo.command_defs import (
     CommandDef,
     CommandSurface,
     GlobalOption,
@@ -22,8 +22,12 @@ from milo._command_defs import (
     PromptDef,
     ResourceDef,
     RootOptionSpec,
-    _is_context_param,
-    _make_command_def,
+)
+from milo.command_defs import (
+    is_context_param as _is_context_param,
+)
+from milo.command_defs import (
+    make_command_def as _make_command_def,
 )
 from milo.help import HelpRenderer, help_formatter_with_examples
 from milo.output import format_output, write_output
@@ -1326,7 +1330,7 @@ class CLI:
         try:
             cmd = found.resolve() if isinstance(found, LazyCommandDef) else found
         except LazyImportError as exc:
-            from milo._errors import format_error
+            from milo.errors import format_error
 
             sys.stderr.write(f"{format_error(self._lazy_import_error(exc))}\n")
             sys.exit(1)
@@ -1375,7 +1379,7 @@ class CLI:
     @staticmethod
     def _lazy_import_error(exc: LazyImportError):
         """Convert an import implementation detail into Milo's public error contract."""
-        from milo._errors import ErrorCode, MiloError
+        from milo.errors import ErrorCode, MiloError
 
         return MiloError(
             ErrorCode.CMD_IMPORT,
@@ -1469,7 +1473,7 @@ class CLI:
         except Exception as exc:
             if raise_on_error:
                 raise
-            from milo._errors import MiloError, format_error
+            from milo.errors import MiloError, format_error
 
             if isinstance(exc, MiloError):
                 ctx.error(format_error(exc))
@@ -1491,7 +1495,7 @@ class CLI:
             except SystemExit:
                 raise
             except Exception as exc:
-                from milo._errors import ErrorCode, MiloError
+                from milo.errors import ErrorCode, MiloError
 
                 raise MiloError(
                     ErrorCode.CMD_HOOK,
@@ -1758,7 +1762,7 @@ class CLI:
         if ctx is None:
             return self._new_call_context()
         if not isinstance(ctx, ContextClass):
-            from milo._errors import ErrorCode, InputError
+            from milo.errors import ErrorCode, InputError
 
             raise InputError(
                 ErrorCode.INP_UNEXPECTED_ARGUMENT,
@@ -1781,7 +1785,7 @@ class CLI:
 
     def generate_help_all(self) -> str:
         """Generate a full command tree reference in markdown."""
-        from milo._cli_help import generate_help_all
+        from milo.cli_help import generate_help_all
 
         return generate_help_all(self)
 

@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from milo._compat import data_dir
-from milo._jsonrpc import (
+from milo.compat import data_dir
+from milo.jsonrpc import (
     LEGACY_MCP_VERSION,
     MCP_CLIENT_CAPABILITIES_META_KEY,
     MCP_CLIENT_INFO_META_KEY,
