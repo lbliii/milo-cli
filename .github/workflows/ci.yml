@@ -74,7 +74,7 @@ jobs:
 
       - name: Lint summary
         if: always()
-        uses: lbliii/kida@v0.3.2
+        uses: lbliii/kida@5865ecfc7a3d7a0d19ef8d7e624d3d03b2fbd304 # v0.3.2
         with:
           template: ruff
           data: ruff-results.json
@@ -157,23 +157,39 @@ jobs:
 
       - name: Test summary
         if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
-        uses: lbliii/kida@v0.3.2
+        uses: lbliii/kida@5865ecfc7a3d7a0d19ef8d7e624d3d03b2fbd304 # v0.3.2
         with:
           template: pytest
           data: test-results.xml
           data-format: junit-xml
           post-to: step-summary
 
+      # Mint a short-lived, repo-scoped installation token with GitHub's official
+      # action so the third-party Kida action never sees the App private key.
+      # Fork PRs get no secrets, so both steps are skipped for them.
+      - name: Mint Kida App token
+        id: kida-app-token
+        # Until the Kida App is installed on this repo, minting 404s; fall back to
+        # GITHUB_TOKEN so the coverage comment still posts and CI stays green.
+        continue-on-error: true
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.KIDA_APP_ID }}
+          private-key: ${{ secrets.KIDA_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
       - name: Coverage report
-        if: always() && github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
-        uses: lbliii/kida@v0.3.2
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
+        uses: lbliii/kida@5865ecfc7a3d7a0d19ef8d7e624d3d03b2fbd304 # v0.3.2
         with:
           template: coverage
           data: coverage.lcov
           data-format: lcov
           post-to: pr-comment
           comment-header: coverage-report
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.kida-app-token.outputs.token || secrets.GITHUB_TOKEN }}
 
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14t'
