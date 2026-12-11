@@ -12,6 +12,7 @@ import threading
 import time
 from typing import Any
 
+from milo.jsonrpc import LEGACY_MCP_VERSION as _LEGACY_MCP_VERSION
 from milo.jsonrpc import MCP_PROTOCOL_VERSION_META_KEY as _MCP_PROTOCOL_VERSION_META_KEY
 from milo.jsonrpc import MCP_VERSION as _MCP_VERSION
 from milo.jsonrpc import UNSUPPORTED_PROTOCOL_VERSION as _UNSUPPORTED_PROTOCOL_VERSION
@@ -89,9 +90,9 @@ class ChildProcess:
     def _ensure_initialized(self) -> None:
         """Negotiate enough protocol context for child calls.
 
-        Milo still speaks the initialization-based 2025-11-25 protocol, but
-        newer MCP revisions probe with ``server/discover`` and may omit
-        ``initialize`` entirely. The gateway can therefore talk to both eras.
+        Milo serves stateless 2026-07-28 and initialization-based 2025-11-25.
+        The gateway probes first and falls back to the legacy handshake when a
+        child does not advertise a modern revision.
         """
         if self._initialized:
             return
@@ -106,7 +107,7 @@ class ChildProcess:
         response = self._send_request(
             "initialize",
             {
-                "protocolVersion": _MCP_VERSION,
+                "protocolVersion": _LEGACY_MCP_VERSION,
                 "capabilities": _gateway_client_capabilities(),
                 "clientInfo": {"name": "milo-gateway", "version": "unknown"},
             },
@@ -114,9 +115,11 @@ class ChildProcess:
         result = response.get("result")
         if isinstance(result, dict):
             protocol_version = result.get("protocolVersion")
-            self._protocol_version = str(protocol_version) if protocol_version else _MCP_VERSION
+            self._protocol_version = (
+                str(protocol_version) if protocol_version else _LEGACY_MCP_VERSION
+            )
         else:
-            self._protocol_version = _MCP_VERSION
+            self._protocol_version = _LEGACY_MCP_VERSION
         self._protocol_mode = "legacy"
         # Send notifications/initialized
         notif = {"jsonrpc": "2.0", "method": "notifications/initialized"}
@@ -128,8 +131,8 @@ class ChildProcess:
         if isinstance(error, dict) and error.get("code") == _UNSUPPORTED_PROTOCOL_VERSION:
             data = error.get("data", {})
             supported = data.get("supported", []) if isinstance(data, dict) else []
-            if supported:
-                self._set_stateless_protocol(str(supported[0]))
+            if _MCP_VERSION in supported:
+                self._set_stateless_protocol(_MCP_VERSION)
                 self._initialized = True
                 return True
             return False
@@ -141,10 +144,10 @@ class ChildProcess:
         if not isinstance(supported, list) or not supported:
             return False
         if _MCP_VERSION in supported:
-            return False
-        self._set_stateless_protocol(str(supported[0]))
-        self._initialized = True
-        return True
+            self._set_stateless_protocol(_MCP_VERSION)
+            self._initialized = True
+            return True
+        return False
 
     def _set_stateless_protocol(self, protocol_version: str) -> None:
         self._protocol_mode = "stateless"
@@ -189,10 +192,10 @@ class ChildProcess:
             if self._stateless_protocol_version is not None:
                 request_params = dict(params)
                 incoming = request_params.get("_meta")
-                meta = dict(_client_meta(self._stateless_protocol_version))
-                if isinstance(incoming, dict):
-                    # Caller keys win, including a progress token of 0.
-                    meta.update(incoming)
+                # Gateway identity wins. Trace context and a progress token,
+                # including integer 0, are not identity keys and stay.
+                meta = dict(incoming) if isinstance(incoming, dict) else {}
+                meta.update(_client_meta(self._stateless_protocol_version))
                 request_params["_meta"] = meta
             progress_token = _client_progress_token(request_params)
             response = self._send_request(
