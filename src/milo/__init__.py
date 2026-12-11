@@ -180,7 +180,7 @@ def _Py_mod_gil() -> int:  # noqa: N802
     return 0
 
 
-__version__ = "0.4.4"
+__version__ = "0.5.0"
 __all__ = [
     "BUILTIN_ACTIONS",
     "CLI",
