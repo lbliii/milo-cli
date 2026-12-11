@@ -1,0 +1,37 @@
+[
+  {
+    "id": "sep-2663-mrtr-synchronous-before-task-creation",
+    "name": "Sep2663MrtrSynchronousBeforeTaskCreation",
+    "description": "MRTR loop gathers input then escalates to a task on the final round (SEP-2322 + SEP-2663 451f5e1).",
+    "status": "FAILURE",
+    "timestamp": "2026-12-11T21:12:30.644Z",
+    "errorMessage": "round 1 MUST be InputRequiredResult; got {\"content\":[{\"type\":\"text\",\"text\":\"Error: [M-CMD-001] Unknown tool: 'test_tool_with_task'.\"}],\"isError\":true,\"errorData\":{\"tool\":\"test_tool_with_task\",\"errorCode\":\"M-CMD-001\",\"type\":\"MiloError\",\"suggestion\":\"Call tools/list and use one of the advertised tool names.\",\"reason\":\"unknown_tool\"},\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"milo-conformance\",\"version\":\"1.0\",\"title\":\"Milo MCP conformance fixture\"}}}; round 1 resultType MUST be \"input_required\"; got \"complete\"; round 1 missing inputRequests; cannot drive round 2",
+    "specReferences": [
+      {
+        "id": "SEP-2322",
+        "url": "https://modelcontextprotocol.io/specification/draft/basic/utilities/mrtr"
+      },
+      {
+        "id": "SEP-2663",
+        "url": "https://modelcontextprotocol.io/seps/2663-tasks-extension"
+      }
+    ]
+  },
+  {
+    "id": "wire-schema-valid",
+    "name": "WireSchemaValid",
+    "description": "Every JSON-RPC message the implementation sent is valid per the spec JSON schema for the negotiated spec version",
+    "status": "SUCCESS",
+    "timestamp": "2026-12-11T21:12:30.644Z",
+    "specReferences": [
+      {
+        "id": "MCP-Schema",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/schema/draft/schema.json"
+      }
+    ],
+    "details": {
+      "messagesValidated": 2,
+      "violations": []
+    }
+  }
+]

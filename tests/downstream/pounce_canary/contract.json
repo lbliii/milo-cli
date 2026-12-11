@@ -1,0 +1,69 @@
+{
+  "versions": {
+    "milo": "0.4.4",
+    "pounce": "0.10.0"
+  },
+  "root_commands": [
+    "bench",
+    "serve",
+    "info",
+    "check",
+    "init",
+    "config"
+  ],
+  "config_commands": [
+    "schema",
+    "show"
+  ],
+  "llms_txt": {
+    "commands": [
+      "serve",
+      "check",
+      "bench",
+      "info",
+      "init"
+    ],
+    "group_heading": "## Inspect pounce configuration",
+    "group_commands": [
+      "schema",
+      "show"
+    ],
+    "parameters": [
+      "--app",
+      "--workers",
+      "--worker-mode",
+      "--uds",
+      "--output-format"
+    ]
+  },
+  "config_schema": {
+    "min_properties": 60,
+    "required_properties": [
+      "host",
+      "port",
+      "workers",
+      "worker_mode",
+      "uds",
+      "shutdown_timeout"
+    ]
+  },
+  "self_printing_commands": [
+    [
+      "config",
+      "show"
+    ],
+    [
+      "config",
+      "schema",
+      "--output-format",
+      "json"
+    ],
+    [
+      "info"
+    ]
+  ],
+  "store": {
+    "threads": 8,
+    "dispatches_per_thread": 250
+  }
+}

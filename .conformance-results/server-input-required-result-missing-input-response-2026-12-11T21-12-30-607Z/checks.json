@@ -1,0 +1,59 @@
+[
+  {
+    "id": "sep-2322-missing-response-rerequests",
+    "name": "InputRequiredResultMissingResponseRerequests",
+    "description": "Server re-requests missing inputResponses via new InputRequiredResult",
+    "status": "WARNING",
+    "timestamp": "2026-12-11T21:12:30.608Z",
+    "errorMessage": "Expected InputRequiredResult re-requesting missing information, but got a complete result",
+    "specReferences": [
+      {
+        "id": "SEP-2322",
+        "url": "https://modelcontextprotocol.io/specification/draft/basic/utilities/mrtr"
+      }
+    ],
+    "details": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Error: [M-CMD-001] Unknown tool: 'test_input_required_result_elicitation'."
+          }
+        ],
+        "isError": true,
+        "errorData": {
+          "tool": "test_input_required_result_elicitation",
+          "errorCode": "M-CMD-001",
+          "type": "MiloError",
+          "suggestion": "Call tools/list and use one of the advertised tool names.",
+          "reason": "unknown_tool"
+        },
+        "resultType": "complete",
+        "_meta": {
+          "io.modelcontextprotocol/serverInfo": {
+            "name": "milo-conformance",
+            "version": "1.0",
+            "title": "Milo MCP conformance fixture"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "wire-schema-valid",
+    "name": "WireSchemaValid",
+    "description": "Every JSON-RPC message the implementation sent is valid per the spec JSON schema for the negotiated spec version",
+    "status": "SUCCESS",
+    "timestamp": "2026-12-11T21:12:30.608Z",
+    "specReferences": [
+      {
+        "id": "MCP-Schema",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/schema/draft/schema.json"
+      }
+    ],
+    "details": {
+      "messagesValidated": 2,
+      "violations": []
+    }
+  }
+]
