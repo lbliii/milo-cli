@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "milo-cli"
-version = "0.5.0"
+version = "0.5.1"
 description = "Typed Python CLIs that project one command to CLI, MCP, and llms.txt"
 readme = "README.md"
 requires-python = ">=3.14"
