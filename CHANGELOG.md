@@ -1,3 +1,14 @@
+## 0.5.1 — 2026-12-12
+
+### Added
+
+- Run the official MCP 2026-07-28 conformance suite in CI on every pull request, with Node set up in its own job.
+
+### Changed
+
+- Allow Kida 0.14 and newer. Milo no longer caps kida-templates below 0.14, so apps can use the latest Kida alongside Milo.
+
+
 ## 0.5.0 — 2026-12-11
 
 ### Added
