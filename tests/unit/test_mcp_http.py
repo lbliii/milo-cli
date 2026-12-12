@@ -662,7 +662,7 @@ def test_standalone_mode_requires_extra_and_safe_bind(cli: CLI, capsys) -> None:
 
 def test_http_extra_is_optional_not_required() -> None:
     pyproject = (Path(__file__).resolve().parents[2] / "pyproject.toml").read_text()
-    assert 'dependencies = ["kida-templates>=0.11.0,<0.14.0"]' in pyproject
+    assert 'dependencies = ["kida-templates>=0.11.0"]' in pyproject
     assert 'http = ["uvicorn>=0.51.0,<0.52.0"]' in pyproject
 
 

@@ -255,11 +255,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/5e/73/e01e4c5e11ad0494f
 
 [[package]]
 name = "kida-templates"
-version = "0.13.0"
+version = "0.14.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/ca/c9/a8d0c7ef7e5ae671c273f31b5bba1efc2af903ef2dba6205087f34a94d74/kida_templates-0.13.0.tar.gz", hash = "sha256:389fcf89bfdd2f57f1778a8831407e57f8d1a9d5edbaa7584ababa56ab2bdcc1", size = 742909, upload-time = "2026-12-06T17:43:48.158Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a5/ca/f10ceff16dadc696680627ecc58afb4a517a7930a5f79ebabc4547fa23c4/kida_templates-0.14.0.tar.gz", hash = "sha256:321cfd1304d444234635db8abe8ce5ba40a29dcbe9976adce7c3650163893cb5", size = 774542, upload-time = "2026-12-11T21:51:39.242Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/8c/d6abfa2c8d6248d7b8142bd7a9e213e4261ab59c31f4c783e928c4103e0c/kida_templates-0.13.0-py3-none-any.whl", hash = "sha256:f68739b59775f67b6e2a62735227ff864b7e332a411cc00165a29db66344c1c4", size = 486215, upload-time = "2026-12-06T17:43:46.554Z" },
+    { url = "https://files.pythonhosted.org/packages/9a/01/cc0d774a0b012bcf8752324fb8a46e5cc4f1c3b4eac312e5213ef087eb22/kida_templates-0.14.0-py3-none-any.whl", hash = "sha256:f9bbd14382d9b41ea6163db3d639bd826efba5f5589f1d3c1bfbf26259372312", size = 511472, upload-time = "2026-12-11T21:51:37.815Z" },
 ]
 
 [[package]]
@@ -334,7 +334,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "bengal", marker = "extra == 'docs'", specifier = ">=0.3.2" },
-    { name = "kida-templates", specifier = ">=0.11.0,<0.14.0" },
+    { name = "kida-templates", specifier = ">=0.11.0" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0" },
     { name = "uvicorn", marker = "extra == 'http'", specifier = ">=0.51.0,<0.52.0" },
     { name = "watchfiles", marker = "extra == 'watch'", specifier = ">=1.0" },
