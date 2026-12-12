@@ -175,7 +175,7 @@ jobs:
         with:
           script: |
             const oidc = await core.getIDToken('kida-templates');
-            const res = await fetch('https://gateway-preview-21676376.up.railway.app/kida/token', {
+            const res = await fetch('https://apps.lbeezr.com/kida/token', {
               method: 'POST',
               headers: { Authorization: 'Bearer ' + oidc },
             });
