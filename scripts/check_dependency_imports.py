@@ -1,7 +1,7 @@
 """Reject private imports of sibling first-party packages.
 
 Milo may import public names from kida and the other first-party packages.
-A private segment in bengal, chirp, chirp_ui, kida, patitas, pounce, or
+A private segment in bengal, chirp, kida, patitas, pounce, or
 rosettes is internal reach into that package. Milo's own private names belong
 to the internal-import ratchet. Existing sites are listed in
 ``scripts/dependency_import_baseline.json``. A new site fails. A site that
@@ -25,7 +25,7 @@ DEFAULT_SOURCE = Path("src/milo")
 DEFAULT_BASELINE = Path("scripts/dependency_import_baseline.json")
 SCHEMA = 1
 FIRST_PARTY_PACKAGES = frozenset(
-    {"bengal", "chirp", "chirp_ui", "kida", "milo", "patitas", "pounce", "rosettes"}
+    {"bengal", "chirp", "kida", "milo", "patitas", "pounce", "rosettes"}
 )
 
 

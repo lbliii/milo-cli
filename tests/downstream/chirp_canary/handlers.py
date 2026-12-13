@@ -16,7 +16,6 @@ def new(
     sse: bool = False,
     shell: bool = False,
     ai: bool = False,
-    with_chirpui: bool = False,
 ) -> dict[str, Any]:
     return _result("new", dict(locals()))
 

@@ -20,8 +20,7 @@
           "stream": {"type": "boolean", "default": false},
           "sse": {"type": "boolean", "default": false},
           "shell": {"type": "boolean", "default": false},
-          "ai": {"type": "boolean", "default": false},
-          "with_chirpui": {"type": "boolean", "default": false}
+          "ai": {"type": "boolean", "default": false}
         },
         "required": ["name"]
       }
