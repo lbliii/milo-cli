@@ -5,6 +5,8 @@ Milo issue: [#75](https://github.com/lbliii/milo-cli/issues/75)
 Chirp source audited: [`9d2279f`](https://github.com/lbliii/chirp/commit/9d2279fc6f30b4b4c61e8bc658adf9296afd1e17)
 on July 7, 2026
 
+The representative canary tracks the shared command surface. It omits the retired UI scaffold option even when testing older Chirp releases.
+
 This document records what Chirp owns, what Milo expresses through public APIs,
 and the generic contracts required to replace Chirp's argparse entrypoint. It
 records five generic contracts approved and implemented on July 7, 2026;
@@ -46,7 +48,7 @@ imported only after parsing selects one. Evidence:
 
 | Command | Current syntax that must survive | Runtime class |
 |---|---|---|
-| `new` | positional `name`; `--minimal`, `--stream`, `--sse`, `--shell`, `--ai`, `--with-chirpui` | Filesystem mutation, scaffold remains Chirp-owned |
+| `new` | positional `name`; `--minimal`, `--stream`, `--sse`, `--shell`, `--ai` | Filesystem mutation, scaffold remains Chirp-owned |
 | `run` | positional `app`; server options `--host`, `--port`, `--production`, `--workers`, `--metrics`, `--rate-limit`, `--queue`, `--sentry-dsn` | Long-running, CLI-only |
 | `dev` | same as `run` | Long-running, CLI-only |
 | `check` | positional `app`; strictness, coverage, deploy, JSON, baseline, and info flags | Finite; human and agent useful |
