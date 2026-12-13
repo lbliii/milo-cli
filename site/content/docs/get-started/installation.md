@@ -14,12 +14,11 @@ The PyPI distribution is **milo-cli**; Python imports use the **`milo`** package
 
 ## Requirements
 
-:::{checklist} Before You Start
-:show-progress:
+**Before You Start**
+
 - [x] Python 3.14+ installed (free-threaded build recommended)
 - [ ] A terminal with TTY support
 - [ ] A text editor for templates
-:::{/checklist}
 
 ## Install
 
@@ -93,8 +92,8 @@ The `_Py_mod_gil = 0` marker in Milo's `__init__.py` signals to CPython that the
 | Package | Role |
 |---------|------|
 | `milo` | Core framework — App, Store, Flow, Form, KeyReader |
-| [[ext:kida:|kida-templates]] | Template engine for terminal rendering |
+| [kida-templates](https://lbliii.github.io/kida/) | Template engine for terminal rendering |
 
 :::{note}
-Milo has exactly **one runtime dependency** — [[ext:kida:|Kida]]. No click, no rich, no curses. The entire input, rendering, and state management stack is built-in.
+Milo has exactly **one runtime dependency** — [Kida](https://lbliii.github.io/kida/). No click, no rich, no curses. The entire input, rendering, and state management stack is built-in.
 :::

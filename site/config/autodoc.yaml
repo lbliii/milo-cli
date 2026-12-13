@@ -1,0 +1,10 @@
+autodoc:
+  github_repo: lbliii/milo-cli
+  github_branch: main
+  python:
+    enabled: true
+    source_dirs: ["../src/milo"]
+    output_prefix: api
+    display_name: Milo API reference
+    include_private: false
+    include_special: false

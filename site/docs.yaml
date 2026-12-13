@@ -1,0 +1,51 @@
+presentation:
+  layout: docs
+  skin: lagoon
+  trusted_capabilities:
+  - scripts
+site:
+  name: Milo
+  tagline: Typed Python commands
+  description: Declare parameters once and use the same function from a terminal or
+    an MCP client. Check both interfaces before publishing.
+  mark: M
+  home:
+    cta_primary:
+      label: Write a command
+      href: /docs/get-started/
+    cta_secondary:
+      label: Compare approaches
+      href: /docs/about/comparisons/
+  navigation:
+    documentation:
+      menu_label: Documentation
+      dropdown_href: /docs/
+      overview:
+        href: /docs/
+        kicker: Explore
+        title: Milo
+        blurb: Declare parameters once and use the same function from a terminal or
+          an MCP client. Check both interfaces before publishing.
+      links:
+      - href: /docs/get-started/
+        label: Write a command
+        blurb: Typed Python commands
+        icon: book-open
+      - href: /docs/about/comparisons/
+        label: Compare approaches
+        blurb: Milo documentation
+        icon: code
+    develop:
+      menu_label: Tools
+      dropdown_href: /develop/
+      overview:
+        href: /develop/
+        kicker: Milo
+        title: Documentation tools
+        blurb: Explore the catalog and machine-readable reference.
+      links:
+      - href: /develop/
+        label: Catalog and exports
+        blurb: Find Markdown, search and agent resources.
+        icon: code
+mounts: mounts.yaml

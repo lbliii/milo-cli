@@ -11,7 +11,7 @@ category: build-apps
 icon: layers
 ---
 
-Milo renders terminal UI through [[ext:kida:|Kida]] templates — the same syntax you'd use for HTML, adapted for terminal output with ANSI colors and live rendering.
+Milo renders terminal UI through [Kida](https://lbliii.github.io/kida/) templates — the same syntax you'd use for HTML, adapted for terminal output with ANSI colors and live rendering.
 
 ## Template loader chain
 
@@ -126,7 +126,7 @@ Converts seconds (float) to `MM:SS.CC`:
 
 ## Writing templates
 
-Templates use [[ext:kida:docs/syntax|Kida syntax]] (similar to Jinja2). Your state dict becomes the template context:
+Templates use [Kida syntax](https://lbliii.github.io/kida/docs/syntax/) (similar to Jinja2). Your state dict becomes the template context:
 
 ```kida
 {# dashboard.kida #}
@@ -159,7 +159,7 @@ Uptime: {{ uptime | duration }}
 | `cell_pad(n)` | Pad on the right to n display cells |
 | `cell_rpad(n)` | Pad on the left to n display cells |
 
-See the [[ext:kida:docs/build-clis/terminal|Kida terminal reference]] for the full filter list.
+See the [Kida terminal reference](https://lbliii.github.io/kida/docs/usage/terminal-rendering/) for the full filter list.
 
 :::
 

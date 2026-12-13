@@ -13,13 +13,12 @@ icon: terminal
 This tutorial walks through a simple counter app: the smallest useful
 interactive Milo program.
 
-:::{checklist} What You'll Learn
-:show-progress:
+**What You'll Learn**
+
 - [ ] Write a pure reducer function
 - [ ] Create a Kida terminal template
 - [ ] Wire them together with `App`
 - [ ] Run with hot reload via `milo dev`
-:::{/checklist}
 
 ## Build the Counter
 
@@ -58,7 +57,7 @@ The reducer handles three cases:
 :::{step} Create a template
 :description: Render state to the terminal with Kida
 
-Milo uses [[ext:kida:|Kida]] templates for rendering. Create a template file:
+Milo uses [Kida](https://lbliii.github.io/kida/) templates for rendering. Create a template file:
 
 ```kida
 {# counter.kida #}
@@ -130,25 +129,25 @@ testable.
 
 :::{card} State Management
 :icon: database
-:link: ../build-apps/state/
+:link: /docs/build-apps/state/
 :description: Store, middleware, combined reducers
 :::{/card}
 
 :::{card} Multi-Screen Flows
 :icon: arrow-clockwise
-:link: ../build-apps/flows/
+:link: /docs/build-apps/flows/
 :description: Chain screens with the >> operator
 :::{/card}
 
 :::{card} Interactive Forms
 :icon: edit
-:link: ../build-apps/forms/
+:link: /docs/build-apps/forms/
 :description: Collect structured input with validation
 :::{/card}
 
 :::{card} Input Handling
 :icon: terminal
-:link: ../build-apps/input/
+:link: /docs/build-apps/input/
 :description: Key objects, escape sequences, raw mode, and fallbacks
 :::{/card}
 

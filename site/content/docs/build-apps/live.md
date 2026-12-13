@@ -12,7 +12,7 @@ icon: monitor
 ---
 
 `milo.live` re-exports Kida's terminal live-rendering primitives for use
-outside a full [`App`](state.md) event loop. Reach for it when you have a
+outside a full [`App`](/docs/build-apps/state/) event loop. Reach for it when you have a
 straight-line script, a one-shot CLI command, or a background subroutine
 that wants in-place updates without a reducer.
 

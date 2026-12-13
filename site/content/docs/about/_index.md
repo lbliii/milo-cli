@@ -17,7 +17,7 @@ and ecosystem.
 |--------|----------------|
 | **State** | Immutable dicts or frozen dataclasses — never mutated |
 | **Updates** | Pure reducer functions — deterministic, testable |
-| **Views** | [[ext:kida:|Kida]] templates — declarative, hot-reloadable |
+| **Views** | [Kida](https://lbliii.github.io/kida/) templates — declarative, hot-reloadable |
 | **Effects** | Generator-based sagas — explicit, composable, thread-pool parallel |
 | **Concurrency** | Python 3.14t free-threading — no GIL contention |
 
