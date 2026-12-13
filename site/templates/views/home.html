@@ -1,0 +1,23 @@
+{% extends "layouts/docs_app.html" %}
+{% from "components/marketing.html" import marketing_container %}
+{% block app_content %}
+{% call marketing_container() %}
+<article class="chirp-theme-page__article">
+  <div class="chirp-theme-home__hero" style="margin-bottom: 2rem">
+  <header class="chirp-theme-home__hero-copy">
+    <p class="chirp-theme-home__hero-eyebrow">Milo · Typed Python commands</p>
+    <h1 class="chirp-theme-home__hero-title">Keep CLI help and tool schemas in sync</h1>
+    <p class="chirp-theme-home__hero-lede">Declare parameters once and use the same function from a terminal or an MCP client. Check both interfaces before publishing.</p>
+    <p class="chirp-theme-home__actions">
+      <a class="fura-marketing-button fura-marketing-button--primary" href="/docs/get-started/">Write a command</a>
+      <a class="chirp-theme-home__hero-link" href="/docs/about/comparisons/">Compare approaches</a>
+    </p>
+  </header>
+  <img src="/assets/images/milo-command-switchyard-hero.webp" alt="Milo, a Russian blue cat, routing one typed command into terminal, MCP, and agent-discovery surfaces" style="width:100%;height:auto;border-radius:1rem">
+  </div>
+  <div class="prose docs-content chirp-theme-docs-layout__content">
+    {{ node | doc_body | boost_doc_links }}
+  </div>
+</article>
+{% end %}
+{% end %}

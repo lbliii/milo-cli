@@ -27,12 +27,11 @@ A three-screen wizard:
 2. **Config** — collect a project name, environment, and confirmation via form fields
 3. **Install** — run the install saga, show a progress bar, display results
 
-:::{checklist} Prerequisites
-:show-progress:
+**Prerequisites**
+
 - [x] [[docs/get-started/installation|Milo installed]]
 - [x] Python 3.14+
 - [ ] Read the [[docs/get-started/quickstart|Quickstart]]
-:::{/checklist}
 
 ## Build the Wizard
 

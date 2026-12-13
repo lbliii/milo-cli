@@ -42,9 +42,11 @@ def _local_card_links(path: Path) -> list[str]:
 
 
 def _resolve_card_link(source: Path, target: str) -> Path:
-    base = source.parent
     clean_target = target.split("#", 1)[0].rstrip("/")
-    resolved = (base / clean_target).resolve()
+    if clean_target.startswith("/docs/"):
+        resolved = (_DOCS_DIR / clean_target.removeprefix("/docs/")).resolve()
+    else:
+        resolved = (source.parent / clean_target).resolve()
 
     if resolved.is_dir():
         return resolved / "_index.md"

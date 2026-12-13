@@ -12,14 +12,13 @@ category: onboarding
 This guide starts with Milo's core contract: one typed Python function becomes a
 human CLI command, an MCP tool with a JSON Schema, and an llms.txt entry.
 
-:::{checklist} What You'll Learn
-:show-progress:
+**What You'll Learn**
+
 - [ ] Scaffold a minimal Milo CLI
 - [ ] Run the command from argv
 - [ ] Inspect the generated help and llms.txt output
 - [ ] Run the generated contract tests
 - [ ] Verify the CLI as an agent-facing MCP server
-:::{/checklist}
 
 ## Create a CLI
 
@@ -205,25 +204,25 @@ dispatch tied to one definition. That is the part to preserve as your CLI grows.
 
 :::{card} CLI & Commands
 :icon: terminal
-:link: ../build-clis/commands/
+:link: /docs/build-clis/commands/
 :description: Typed commands, built-in flags, output formats, and completions
 :::{/card}
 
 :::{card} MCP Server
 :icon: cpu
-:link: ../build-clis/mcp/
+:link: /docs/build-clis/mcp/
 :description: Expose commands as tools and use the Milo gateway
 :::{/card}
 
 :::{card} Testing
 :icon: check-circle
-:link: ../quality/testing/
+:link: /docs/quality/testing/
 :description: Schema, dispatch, MCP, verify, snapshots, and replay
 :::{/card}
 
 :::{card} Interactive Apps
 :icon: layers
-:link: ../applied-tutorials/build-a-counter/
+:link: /docs/applied-tutorials/build-a-counter/
 :description: Build a reducer-driven terminal app with Kida templates
 :::{/card}
 

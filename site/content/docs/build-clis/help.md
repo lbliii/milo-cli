@@ -11,7 +11,7 @@ category: build-clis
 icon: question
 ---
 
-Milo provides `HelpRenderer`, a drop-in `argparse.HelpFormatter` subclass that renders help output through [[ext:kida:|Kida]] templates for styled terminal output.
+Milo provides `HelpRenderer`, a drop-in `argparse.HelpFormatter` subclass that renders help output through [Kida](https://lbliii.github.io/kida/) templates for styled terminal output.
 
 `CLI` renders root and group help from registration metadata, without building
 every leaf parser or resolving lazy command schemas. Leaf help resolves only the

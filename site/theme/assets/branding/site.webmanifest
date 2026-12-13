@@ -1,0 +1,12 @@
+{
+  "name": "Milo documentation",
+  "short_name": "Milo",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

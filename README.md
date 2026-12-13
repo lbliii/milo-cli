@@ -5,7 +5,7 @@
 [![Python 3.14+](https://img.shields.io/badge/python-3.14+-blue.svg)](https://pypi.org/project/milo-cli/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-![Milo, a Russian blue cat, routing one typed command into terminal, MCP, and agent-discovery surfaces](site/assets/images/milo-command-switchyard-hero.webp)
+![Milo, a Russian blue cat, routing one typed command into terminal, MCP, and agent-discovery surfaces](https://raw.githubusercontent.com/lbliii/milo-cli/main/site/assets/images/milo-command-switchyard-hero.webp)
 
 **One typed Python function becomes a human CLI command, an MCP tool, and an
 agent-readable discovery entry.**
@@ -19,6 +19,8 @@ adapter layer.
 [Get started](https://lbliii.github.io/milo-cli/docs/get-started/) ·
 [Read the docs](https://lbliii.github.io/milo-cli/docs/) ·
 [Compare with Typer + FastMCP](https://lbliii.github.io/milo-cli/docs/about/comparisons/)
+
+[Architecture](docs/architecture-guide.md)
 
 ## Prove It in 60 Seconds
 
@@ -225,22 +227,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for repository setup, proof, changelog,
 and pull-request expectations. Report vulnerabilities through
 [SECURITY.md](SECURITY.md), not a public issue.
 
-## Python Components Ecosystem
-
-Milo is the terminal and agent-tooling layer in a personal, pure-Python stack
-built for Python 3.14t.
-
-| | Project | Role |
-|--:|---|---|
-| **⌁⌁** | [Chirp](https://github.com/lbliii/chirp) | Web framework |
-| **=^..^=** | [Pounce](https://github.com/lbliii/pounce) | ASGI server |
-| **)彡** | [Kida](https://github.com/lbliii/kida) | Server-side component system |
-| **∿∿** | [Purr](https://github.com/lbliii/purr) | Content runtime |
-| **ᓚᘏᗢ** | [Bengal](https://github.com/lbliii/bengal) | Static-site integration |
-| **ฅᨐฅ** | [Patitas](https://github.com/lbliii/patitas) | Markdown parser |
-| **⌾⌾⌾** | [Rosettes](https://github.com/lbliii/rosettes) | Syntax highlighter |
-| **ᗣᗣ** | **Milo** | CLI and agent-tooling framework ← You are here |
-
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT License.
