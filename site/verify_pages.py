@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 from html import escape
 from pathlib import Path
@@ -27,6 +28,19 @@ def stage() -> None:
     image = site / "assets/images/milo-command-switchyard-hero.webp"
     (public / "assets/images").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(image, public / "assets/images" / image.name)
+    # Furatena 0.3 serves /og/ dynamically but omits those files in static builds.
+    if not (public / "og").is_dir():
+        live_image = re.compile(
+            r'<meta id="fura-doc-og-image" property="og:image" content="'
+            + re.escape(origin)
+            + r'og/[^"]+">'
+        )
+        for page in public.rglob("*.html"):
+            html = page.read_text()
+            head, end, body = html.partition("</head>")
+            clean = live_image.sub("", head)
+            if head != clean:
+                page.write_text(clean + end + body)
     root = site.parent.as_posix() + "/"
     for metadata in public.rglob("*.json"):
         text = metadata.read_text()
@@ -40,6 +54,8 @@ def verify() -> None:
     catalog = json.loads((public / "catalog.json").read_text())
     if not catalog["pages"] or not (public / "search.json").stat().st_size:
         raise ValueError("Empty documentation export")
+    if (public / "_snippets").exists():
+        raise ValueError("Installation snippets must stay out of the public site")
     for page in catalog["pages"]:
         url = page["url"]
         if not url.startswith(prefix):

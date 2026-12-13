@@ -17,6 +17,3 @@ reports/
 .tasks.json
 .conformance-results
 .conformance-results.server.log
-
-# Isolated Furatena checkout for documentation
-/.publisher/

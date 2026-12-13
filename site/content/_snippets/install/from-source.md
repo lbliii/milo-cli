@@ -1,3 +1,7 @@
+---
+draft: true
+---
+
 ```bash
 git clone https://github.com/lbliii/milo-cli.git
 cd milo-cli
