@@ -230,13 +230,13 @@ body.fura-root[data-fura-presentation] {
     width: fit-content;
   }
   & .cta {
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--kit-button, var(--ink));
+    color: var(--kit-label, var(--bg));
     padding: 16px 24px;
   }
   & .cta:hover {
-    text-decoration: none;
-    filter: brightness(1.12);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   & .under {
     text-underline-offset: 6px;
@@ -301,13 +301,13 @@ body.fura-root[data-fura-presentation] {
     letter-spacing: 0.045em;
   }
   & .cta {
-    background: #ff713a;
+    background: var(--kit-button, #ff713a);
     box-shadow:
       inset 0 2px #ffb07e,
       0 3px #93371b;
     padding: 13px 20px;
     border-radius: 4px;
-    color: #211912;
+    color: var(--kit-label, #211912);
     font-size: 16px;
   }
   & .rack {
@@ -1450,13 +1450,13 @@ body.fura-root[data-fura-presentation] {
   }
   & .credits .cta {
     padding: 16px 21px;
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--kit-button, var(--ink));
+    color: var(--kit-label, var(--bg));
     box-shadow: none;
     border-radius: 0;
   }
   & .credits .cta:hover {
-    background: var(--accent);
+    background: var(--kit-button, var(--accent));
   }
   & .credits .under {
     text-decoration: none;
