@@ -6,14 +6,14 @@ layout: page
 type: doc
 ---
 
-## [Automate a team task →](/use-cases/automation/)
+## [Automate a team task](/use-cases/automation/)
 
 Check how a typed command behaves in a script and from a terminal before building a second interface.
 
-## [Connect an MCP client →](/use-cases/agent-tools/)
+## [Connect an MCP client](/use-cases/agent-tools/)
 
 Use a harmless command to verify tool discovery and arguments before connecting a real workflow.
 
-## [Move an existing CLI →](/use-cases/migration/)
+## [Move an existing CLI](/use-cases/migration/)
 
 Preserve a familiar invocation while moving its implementation to a typed handler.

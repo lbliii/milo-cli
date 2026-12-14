@@ -22,4 +22,4 @@ Port that command using the [typed command example](/product/commands/). Compare
 
 The migration guides cover [Click](/docs/get-started/migrate-existing-cli/from-click/), [Typer](/docs/get-started/migrate-existing-cli/from-typer/) and [argparse](/docs/get-started/migrate-existing-cli/from-argparse/).
 
-[Choose a migration path →](/docs/get-started/migrate-existing-cli/)
+[Choose a migration path](/docs/get-started/migrate-existing-cli/)
