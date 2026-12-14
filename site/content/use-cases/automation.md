@@ -25,4 +25,4 @@ python app.py greet --name Ada
 
 Compare the greeting with the direct call. Use the Python value in your tests. Check terminal formatting separately when a script depends on the printed output.
 
-[Choose an output format →](/docs/build-clis/output/)
+[Choose an output format](/docs/build-clis/output/)

@@ -29,4 +29,4 @@ milo verify app.py --transport both
 
 Compare the exposed tool list with the commands you intend to make available. Review side effects and access separately before connecting a client.
 
-[Inspect the MCP interface →](/docs/build-clis/mcp/)
+[Inspect the MCP interface](/docs/build-clis/mcp/)

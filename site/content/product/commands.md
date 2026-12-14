@@ -38,4 +38,4 @@ python app.py greet --help
 
 The first call returns `Hello, Ada!`. Compare the help with the function signature. The name is required and the loud option defaults to false.
 
-[Register a command →](/docs/build-clis/commands/)
+[Register a command](/docs/build-clis/commands/)

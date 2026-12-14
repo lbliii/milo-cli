@@ -25,4 +25,4 @@ Ask the client to call `greet` with the following arguments.
 
 Check for `HELLO, ADA!`. Confirm that the tool expects a Boolean for `loud` and a string for `name`. Keep operations that change data out of this first test.
 
-[Connect a client →](/docs/build-clis/mcp/)
+[Connect a client](/docs/build-clis/mcp/)

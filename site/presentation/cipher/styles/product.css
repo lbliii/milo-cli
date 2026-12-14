@@ -1,8 +1,64 @@
-/* Product surfaces opt in. Articles and the search dialog inherit Lagoon. */
-#page-root .cipher {
+/* Shared identity for the site, search and the Lagoon reader. */
+body.fura-root[data-fura-presentation] {
   --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: "SFMono-Regular", Menlo, Consolas, monospace;
   --book: Georgia, "Times New Roman", serif;
+  --head: var(--sans);
+  --ink: light-dark(#161611, #f5efde);
+  --bg: light-dark(#f5efde, #181814);
+  --accent: light-dark(#b51e0d, #ff7859);
+  --heading-weight: 700;
+  --paper: var(--bg);
+  --top: var(--bg);
+  --card: color-mix(in srgb, var(--bg), light-dark(white, black) 35%);
+  --quiet: color-mix(in srgb, var(--ink) 76%, var(--bg));
+  --hair: color-mix(in srgb, var(--ink) 22%, var(--bg));
+  --fine: var(--hair);
+  --muted: var(--quiet);
+  --jade: var(--accent);
+  --gold: var(--accent);
+  --selection: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  --wash: var(--selection);
+  --interface: var(--sans);
+  --code: #13261f;
+  --vignette: linear-gradient(118deg, var(--bg), var(--selection));
+}
+#page-root .site-chrome.cipher {
+  min-height: 0;
+  overflow: visible;
+}
+#page-root .site-chrome footer {
+  padding-block: 24px;
+}
+#page-root .lagoon-bar .site-chrome header {
+  height: 68px;
+  margin-inline: 0;
+  padding-inline: max(5vw, (100vw - 1160px) / 2);
+  border-bottom: 1px solid var(--hair);
+}
+#page-root .lagoon-bar .site-chrome .logo {
+  color: var(--ink);
+}
+#page-root .lagoon-bar .site-chrome .logo svg {
+  background: transparent;
+}
+#page-root:has(.lagoon-bar) {
+  --bar-height: 68px;
+  background: var(--bg);
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  #page-root .lagoon-bar .site-chrome header {
+    height: auto;
+    padding-block: 12px;
+    row-gap: 10px;
+  }
+  #page-root:has(.lagoon-bar) {
+    --bar-height: 94px;
+  }
+}
+
+#page-root .cipher {
   font: 400 16px/normal var(--sans);
   text-align: left;
   -webkit-font-smoothing: antialiased;
@@ -211,10 +267,6 @@
     gap: 8px;
   }
   & {
-    --bg: #0e181f;
-    --ink: #fff0d3;
-    --accent: #ff703a;
-    --head: var(--sans);
     --display: "DIN Alternate", "Arial Narrow", Arial, sans-serif;
   }
   &:before,
@@ -644,9 +696,6 @@
   }
   & .rack {
     padding-inline: max(42px, 3.5%);
-  }
-  &.inner {
-    min-height: 100vh;
   }
   &.inner article {
     padding: 0 var(--g);
@@ -1330,9 +1379,6 @@
     }
   }
   & {
-    --bg: #f5efde;
-    --ink: #161611;
-    --accent: #b51e0d;
     background: var(--bg) !important;
   }
   &:before {
@@ -1915,9 +1961,6 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .cipher .switch svg
   }
 }
 html:is([data-theme="dark"], [data-theme="oled"]) #page-root .cipher {
-  --ink: #f5efde;
-  --bg: #181814;
-  --accent: #ff7859;
   & .drop svg,
   & .stamp svg {
     filter: invert(1) hue-rotate(180deg);
