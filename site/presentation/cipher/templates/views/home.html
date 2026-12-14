@@ -1,0 +1,87 @@
+{% extends "layouts/showcase.html" %}
+{% block story %}
+  <div class="poster">
+    <div class="drop">
+      {% include "partials/art.html" %}</div>
+    <div class="credits">
+      <div class="slug">Python &nbsp; / &nbsp; Command interfaces</div>
+      <h1><span class="sr">Milo</span>
+      {% include "partials/wordmark.html" %}</h1>
+      <h2>One command.<br><em>Three channels.</em></h2>
+      <p>Write one typed Python function. Milo gives you a CLI command, an MCP tool and an entry in llms.txt.</p>
+      <div class="row">
+        <a class="cta" href="/docs/get-started/">Build a command {% include "partials/arrow.html" %}</a>
+        <a class="under" href="#console">Try the console ↓</a>
+      </div>
+    </div>
+  </div>
+  <section class="machine" id="console">
+    <div class="bench">
+      <div class="benchlabel"><span>01 / The console</span>
+        <a href="/product/commands/">View app.py {% include "partials/arrow.html" %}</a>
+      </div>
+      <div class="rack" data-channel="0">
+        <div class="screws"><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="racklabel"><b>
+          <svg viewBox="0 0 44 32"  xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect height="10" width="4" x="0" y="11" rx="2" fill="currentColor"/><rect height="21" width="4" x="7" y="5.5" rx="2" fill="currentColor"/><rect height="32" width="4" x="14" y="0" rx="2" fill="currentColor"/><rect height="17" width="4" x="21" y="7.5" rx="2" fill="currentColor"/><rect height="25" width="4" x="28" y="3.5" rx="2" fill="currentColor"/><rect height="12" width="4" x="35" y="10" rx="2" fill="currentColor"/></svg> MILO</b><small>COMMAND PROCESSOR &nbsp; / &nbsp; CP–03</small><i></i><span>POWER <u></u></span>
+        </div>
+        <div class="instrument">
+          <section class="osc">
+            <div class="inslabel">01 &nbsp; INPUT MONITOR</div>
+            <div class="bezel">
+              <div class="screen">
+                <div class="monitor"><span>GREET</span><span id="channel">01 / TERMINAL</span>
+                </div>
+                <div id="scope">
+                </div><code>greet(name: str,<br>&nbsp; loud: bool = False)</code>
+              </div>
+            </div>
+          </section>
+          <section class="controls">
+            <div class="inslabel">02 &nbsp; OUTPUT SELECT</div>
+            <div class="knob"><span>01</span><span>02</span><span>03</span>
+              <button disabled type="button" class="dial" data-action="dial" aria-label="Next output channel">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M48 6h4v31h-4Z" fill="#fff2cc"/></svg>
+              </button>
+            </div>
+            <div class="choices line" role="group" aria-label="Output channel">
+              <button disabled type="button" data-action="line" aria-pressed="true"><i></i>CLI</button>
+              <button disabled type="button" data-action="line" aria-pressed="false"><i></i>MCP</button>
+              <button disabled type="button" data-action="line" aria-pressed="false"><i></i>llms.txt</button>
+            </div>
+          </section>
+          <section class="printer">
+            <div class="inslabel">03 &nbsp; TELEPRINTER</div>
+            <div class="feedslot">
+            </div>
+            <div class="slotmask">
+              <div class="tape"><strong id="ticket">01 TERMINAL</strong>
+                <pre aria-live="polite" id="signal">$ python app.py greet --name Ada
+
+Hello, Ada!</pre><span>MILO &nbsp; / &nbsp; APP.PY</span>
+              </div>
+            </div>
+            <div class="rackfoot">
+              <div class="slits">
+              </div>
+              <button disabled type="button" data-action="feed">Feed ↓</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script src="/docs-presentation/cipher/scripts/console.js" defer nonce="{{ csp_nonce() }}"></script>
+  <nav class="next" aria-label="Product guides and use cases">
+    <a href="/product/commands/">Typed commands ↗</a>
+    <a href="/product/tools/">MCP tools ↗</a>
+    <a href="/use-cases/automation/">Automate a team task ↗</a>
+    <a href="/use-cases/agent-tools/">Connect an MCP client ↗</a>
+    <a href="/use-cases/migration/">Move an existing CLI ↗</a>
+  </nav>
+  <section class="body start">
+    <h2>Run it locally</h2>
+    {{ node | doc_body | boost_doc_links }}
+  </section>
+{% end %}

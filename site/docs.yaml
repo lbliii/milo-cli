@@ -1,5 +1,6 @@
 presentation:
   layout: docs
+  overrides: [cipher]
   skin: lagoon
   trusted_capabilities:
   - scripts
