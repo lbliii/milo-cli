@@ -24,6 +24,8 @@ invoke before registering a tool.
 
 ## Continue
 
+- [Product overview](/product/)
+- [Use cases](/use-cases/)
 - [Write a command](/docs/get-started/)
 - [Compare approaches](/docs/about/comparisons/)
 - [Browse the documentation](/docs/)
