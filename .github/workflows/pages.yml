@@ -41,7 +41,8 @@ jobs:
           "$bin/fura" --app-root site check --content-only --warnings-as-errors
           "$bin/fura" --app-root site export --fresh --base-path /milo-cli --base-url https://lbliii.github.io/milo-cli
           "$bin/python" site/verify_pages.py
-          "$bin/python" site/verify_previews.py "$FURA_OUTPUT_ROOT/pages" /milo-cli/
+          "$bin/python" -m furatena.catalog.preview_audit "$FURA_OUTPUT_ROOT/pages" \
+            --site-url https://lbliii.github.io/milo-cli
           touch "$FURA_OUTPUT_ROOT/pages/.nojekyll"
 
       - name: Save a review copy under the production URL prefix
