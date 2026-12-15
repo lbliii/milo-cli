@@ -20,7 +20,7 @@
       <div class="benchlabel"><span>01 / The console</span>
         <a href="/product/commands/">View app.py {% include "partials/arrow.html" %}</a>
       </div>
-      <div class="rack" data-channel="0">
+      <div class="rack" data-plume-timeline="milo-console" data-channel="0">
         <div class="screws"><i></i><i></i><i></i><i></i>
         </div>
         <div class="racklabel"><b>
@@ -33,7 +33,7 @@
               <div class="screen">
                 <div class="monitor"><span>GREET</span><span id="channel">01 / TERMINAL</span>
                 </div>
-                <div id="scope">
+                <div id="scope" data-plume-track="signal">
                 </div><code>greet(name: str,<br>&nbsp; loud: bool = False)</code>
               </div>
             </div>
@@ -41,7 +41,7 @@
           <section class="controls">
             <div class="inslabel">02 &nbsp; OUTPUT SELECT</div>
             <div class="knob"><span>01</span><span>02</span><span>03</span>
-              <button disabled type="button" class="dial" data-action="dial" aria-label="Next output channel">
+              <button disabled type="button" aria-keyshortcuts="ArrowLeft ArrowRight" class="dial" data-action="dial" aria-label="Next output channel">
                 <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M48 6h4v31h-4Z" fill="#fff2cc"/></svg>
               </button>
             </div>
@@ -56,7 +56,7 @@
             <div class="feedslot">
             </div>
             <div class="slotmask">
-              <div class="tape"><strong id="ticket">01 TERMINAL</strong>
+              <div class="tape" data-plume-track="ticket"><strong id="ticket">01 TERMINAL</strong>
                 <pre aria-live="polite" id="signal">$ python app.py greet --name Ada
 
 Hello, Ada!</pre><span>MILO &nbsp; / &nbsp; APP.PY</span>
@@ -72,6 +72,7 @@ Hello, Ada!</pre><span>MILO &nbsp; / &nbsp; APP.PY</span>
       </div>
     </div>
   </section>
+  {% include "runtime/motion.html" %}
   <script src="/docs-presentation/cipher/scripts/console.js" defer nonce="{{ csp_nonce() }}"></script>
   <nav class="next" aria-label="Product guides and use cases">
     <a href="/product/commands/">Typed commands</a>

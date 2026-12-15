@@ -39,7 +39,13 @@ def stage() -> None:
 def verify_product_pages() -> None:
     """Check the frozen view, cross-links and searchable Markdown for product pages."""
     home = (public / "index.html").read_text()
+    for path in ("docs-theme/local/js/plume-motion.js", "docs-assets/components/plume-motion.css"):
+        if home.count(prefix + path + "?v=") != 1 or not (public / path).is_file():
+            raise ValueError(f"Expected one versioned motion asset for {path}")
     required = (
+        'data-plume-timeline="milo-console"',
+        'data-plume-track="signal"',
+        'data-plume-track="ticket"',
         'class="cipher"',
         'class="nav-search-trigger"',
         "data-fura-theme-switch",
@@ -75,6 +81,7 @@ def verify_product_pages() -> None:
         if any(
             marker in reader
             for marker in (
+                "plume-motion.",
                 'name="furatena:presentation-skin"',
                 "data-fura-theme-use=",
                 "/docs-theme/local/skin/",

@@ -557,6 +557,9 @@ body.fura-root[data-fura-presentation] {
       0 2px 1px #fffb,
       inset 0 2px 4px #0008;
   }
+  & .line button {
+    justify-content: center;
+  }
   & .line button,
   & .rackfoot button {
     background: linear-gradient(#f6f3e4, #cac4b2);
@@ -691,9 +694,6 @@ body.fura-root[data-fura-presentation] {
   }
   & .slotmask .tape {
     margin-top: 0;
-  }
-  & .feeding {
-    animation: cipher-advance 0.62s steps(9, end);
   }
   & .rack {
     padding-inline: max(42px, 3.5%);
@@ -1699,7 +1699,8 @@ body.fura-root[data-fura-presentation] {
     animation: none;
   }
   & .rack .line button[aria-pressed="true"] i {
-    animation: cipher-lamp 2.6s infinite steps(1, end);
+    background: #fff7a5;
+    box-shadow: 0 0 0 2px #69371e, 0 0 10px 2px #ffb426;
   }
   @media (max-width: 760px) {
     & .drop {
@@ -1711,11 +1712,6 @@ body.fura-root[data-fura-presentation] {
       top: 28px;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    & .rack .line button[aria-pressed="true"] i {
-      animation: none;
-    }
-  }
   & .dial svg {
     position: absolute;
     width: 100%;
@@ -1725,7 +1721,7 @@ body.fura-root[data-fura-presentation] {
   & .dial path {
     transform-origin: 50% 50%;
     transform: rotate(var(--rot));
-    transition: transform 0.3s ease;
+    /* The scene playhead drives rotation, including interrupted changes. */
   }
 
   & .utilities {
@@ -1967,27 +1963,4 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .cipher {
 #page-root .cipher .rack button {
   font-family: var(--mono);
   text-align: center;
-}
-@keyframes cipher-advance {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes cipher-lamp {
-  0%,
-  87%,
-  98% {
-    background: #fff7a5;
-    box-shadow:
-      0 0 0 2px #69371e,
-      0 0 10px 2px #ffb426;
-  }
-  91%,
-  96% {
-    background: #a75a16;
-    box-shadow: 0 0 0 2px #69371e;
-  }
 }
