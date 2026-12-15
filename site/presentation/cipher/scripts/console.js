@@ -13,7 +13,10 @@
     duration: 760,
     clips: [
       {name: "tune", end: .25, clip: {
-        tracks: [{target: "signal", frames: [
+        tracks: [{target: "receiver", frames: [
+          {opacity: .46, transform: "translateY(4px)"},
+          {opacity: 1, transform: "translateY(0)"}
+        ]}, {target: "signal", frames: [
           {clipPath: "inset(0 100% 0 0)", opacity: .4},
           {clipPath: "inset(0 0% 0 0)", opacity: 1}
         ]}]
