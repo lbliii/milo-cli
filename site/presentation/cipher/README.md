@@ -2,6 +2,8 @@
 
 Follow the punched tape to the console. Turn the dial, select an output key or press Feed to print the current example again.
 
+Use Left and Right on the dial to step through channels. The home view includes Furatena’s `runtime/motion.html` before the console script. The tuning clip drives the needle and waveform. Feed replays only the print clip. Reduced motion selects the finished state immediately. The CLI example remains legible without scripts.
+
 ## How it fits into Furatena
 
 This is a repository-local [Furatena presentation pack](https://github.com/lbliii/furatena/blob/main/docs/PRESENTATION_PACKS.md). It overrides selected views in the docs layout. Docs provides search, appearance controls and the documentation reader. The same Markdown supplies HTML, search, catalog and agent exports.
