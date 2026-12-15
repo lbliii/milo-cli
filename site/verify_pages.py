@@ -42,7 +42,7 @@ def verify_product_pages() -> None:
     required = (
         'class="cipher"',
         'class="nav-search-trigger"',
-        "data-lagoon-switch",
+        "data-fura-theme-switch",
         'data-action="dial"',
         'data-action="feed"',
         'class="tape"',
@@ -72,13 +72,26 @@ def verify_product_pages() -> None:
     # A valid marketing page alone does not guarantee a themed reader.
     for section in ("docs", "api"):
         reader = (public / section / "index.html").read_text()
+        if any(
+            marker in reader
+            for marker in (
+                'name="furatena:presentation-skin"',
+                "data-fura-theme-use=",
+                "/docs-theme/local/skin/",
+            )
+        ):
+            raise ValueError(f"Unexpected skin in {section}. Use the Docs layout directly.")
         for marker in (
             stylesheet,
             'class="cipher inner site-chrome"',
             'class="pathways"',
             f'href="{prefix}docs/"',
             f'href="{prefix}api/"',
-            'class="lagoon-guide"',
+            "data-reader-guide",
+            "data-reader-bar",
+            "data-fura-theme-switch",
+            f"{prefix}docs-theme/local/js/docs-enhance.js",
+            f"{prefix}docs-theme/local/js/fura-theme.js",
             "data-reader-focus",
             'id="reader-formats"',
             'id="reader-links"',

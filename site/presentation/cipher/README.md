@@ -4,12 +4,11 @@ Follow the punched tape to the console. Turn the dial, select an output key or p
 
 ## How it fits into Furatena
 
-This is a repository-local [Furatena presentation pack](https://github.com/lbliii/furatena/blob/main/docs/PRESENTATION_PACKS.md). It overrides selected views in the docs layout. Lagoon still provides search, appearance controls and the documentation reader. The same Markdown supplies HTML, search, catalog and agent exports.
+This is a repository-local [Furatena presentation pack](https://github.com/lbliii/furatena/blob/main/docs/PRESENTATION_PACKS.md). It overrides selected views in the docs layout. Docs provides search, appearance controls and the documentation reader. The same Markdown supplies HTML, search, catalog and agent exports.
 
 ```yaml
 presentation:
   layout: docs
-  skin: lagoon
   overrides: [cipher]
   trusted_capabilities: [scripts]
 ```
@@ -22,7 +21,7 @@ The poster and split wordmark live in `templates/partials/`. The console replays
 
 Set the colors and type once at the top of `styles/product.css`. The homepage, guides, search and API share the same variables, including `--bg`, `--ink`, `--head` and `--accent`. Keep the artwork and demos scoped to their marketing views.
 
-Edit navigation in `templates/partials/site_header.html` and footer links in `templates/partials/site_links.html`. The reader includes them through `docs_shell_nav.html` and `site_footer.html`. Lagoon supplies the article layout, focus mode, formats, related pages and agent tools. Change examples in `templates/views/home.html`, the icon in `site/theme/assets/branding/` and guide copy under `site/content/`. When adapting the pack, update the site links and route mappings together.
+Edit navigation in `templates/partials/site_header.html` and footer links in `templates/partials/site_links.html`. The reader includes them through `docs_shell_nav.html` and `site_footer.html`. Docs supplies the article layout, focus mode, formats, related pages and agent tools. Change examples in `templates/views/home.html`, the icon in `site/theme/assets/branding/` and guide copy under `site/content/`. When adapting the pack, update the site links and route mappings together.
 
 ## Brand Kit
 
