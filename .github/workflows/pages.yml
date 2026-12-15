@@ -46,10 +46,15 @@ jobs:
             --site-url https://lbliii.github.io/milo-cli
           touch "$FURA_OUTPUT_ROOT/pages/.nojekyll"
 
-      - name: Exercise the exported motion controls
+      - name: Check theme screenshots and keyboard controls
+        env:
+          PYTHON_GIL: "0"
         run: |
-          uv run --no-project --with playwright==1.66.0 playwright install --with-deps chromium
-          uv run --no-project --with playwright==1.66.0 python site/check_motion.py "$RUNNER_TEMP/guide/pages"
+          bin="$RUNNER_TEMP/publisher/bin"
+          uv pip install --python "$bin/python" playwright==1.66.0
+          "$bin/playwright" install --with-deps chromium
+          "$bin/python" -m furatena.catalog.theme_audit "$RUNNER_TEMP/guide/pages" --base-path /milo-cli
+          "$bin/python" site/check_motion.py "$RUNNER_TEMP/guide/pages"
 
       - name: Save a review copy under the production URL prefix
         if: github.event_name == 'pull_request'
