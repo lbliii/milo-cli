@@ -21,6 +21,11 @@ def asset(route: Route) -> None:
 
 
 def exercise(page: Page) -> None:
+    ticket = page.locator("#ticket")
+    if not ticket.evaluate(
+        "el => getComputedStyle(el).color === getComputedStyle(el.closest('.tape')).color"
+    ):
+        raise ValueError("The ticket heading must use the paper's ink color in both themes")
     dial = page.locator(".dial")
     dial.press("ArrowRight")
     expect(page.locator("#signal")).to_contain_text("HELLO, ADA!")
@@ -46,7 +51,10 @@ with sync_playwright() as pw:
         errors: list[Error] = []
         tab.on("pageerror", errors.append)
         tab.route("**/*", asset)
+        theme = "dark" if width == 375 else "light"
+        tab.add_init_script(f"localStorage.setItem('fura-theme', '{theme}')")
         tab.goto("https://localhost" + PREFIX)
+        expect(tab.locator("html")).to_have_attribute("data-theme", theme)
         exercise(tab)
         if tab.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
             raise ValueError(f"Horizontal overflow at {width}px")

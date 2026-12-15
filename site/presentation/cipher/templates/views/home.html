@@ -31,7 +31,7 @@
             <div class="inslabel">01 &nbsp; INPUT MONITOR</div>
             <div class="bezel">
               <div class="screen">
-                <div class="monitor"><span>GREET</span><span id="channel">01 / TERMINAL</span>
+                <div class="monitor" data-plume-track="receiver"><span>GREET</span><span id="channel">01 / TERMINAL</span>
                 </div>
                 <div id="scope" data-plume-track="signal">
                 </div><code>greet(name: str,<br>&nbsp; loud: bool = False)</code>
@@ -46,9 +46,9 @@
               </button>
             </div>
             <div class="choices line" role="group" aria-label="Output channel">
-              <button disabled type="button" data-action="line" aria-pressed="true"><i></i>CLI</button>
-              <button disabled type="button" data-action="line" aria-pressed="false"><i></i>MCP</button>
-              <button disabled type="button" data-action="line" aria-pressed="false"><i></i>llms.txt</button>
+              <button disabled type="button" data-fura-cue data-action="line" aria-pressed="true"><i></i>CLI</button>
+              <button disabled type="button" data-fura-cue data-action="line" aria-pressed="false"><i></i>MCP</button>
+              <button disabled type="button" data-fura-cue data-action="line" aria-pressed="false"><i></i>llms.txt</button>
             </div>
           </section>
           <section class="printer">

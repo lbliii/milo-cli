@@ -648,6 +648,8 @@ body.fura-root[data-fura-presentation] {
     right: 3%;
   }
   & .tape strong {
+    /* The receipt stays on cream paper in both reader palettes. */
+    color: inherit;
     display: block;
     font-weight: 600;
     letter-spacing: 0.1em;
