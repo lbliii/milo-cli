@@ -1,31 +1,27 @@
-# ᗣᗣ Milo
+# [![Milo — Python CLI and MCP tools](https://raw.githubusercontent.com/lbliii/milo-cli/main/site/brand/assets/readme.webp)](https://lbliii.github.io/milo-cli/)
 
 [![PyPI version](https://img.shields.io/pypi/v/milo-cli.svg)](https://pypi.org/project/milo-cli/)
 [![Build Status](https://github.com/lbliii/milo-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/lbliii/milo-cli/actions/workflows/ci.yml)
 [![Python 3.14+](https://img.shields.io/badge/python-3.14+-blue.svg)](https://pypi.org/project/milo-cli/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-![Milo, a Russian blue cat, routing one typed command into terminal, MCP, and agent-discovery surfaces](https://raw.githubusercontent.com/lbliii/milo-cli/main/site/assets/images/milo-command-switchyard-hero.webp)
+**One typed Python function gives people a CLI command and agents an MCP tool.**
 
-**One typed Python function becomes a human CLI command, an MCP tool, and an
-agent-readable discovery entry.**
-([evidence: one-definition-three-surfaces](./public-claims.json))
+Milo builds command-line flags, an MCP input schema and an `llms.txt`
+entry from the same Python signature. Add a `loud: bool = False` option
+and Milo adds a CLI flag and a boolean field in the tool schema. Change the
+default in one place.
 
-Milo keeps the interfaces for people, Python, and AI agents tied to one command
-contract. Define the types, defaults, constraints, and docstring once; Milo
-derives argparse, JSON Schema, MCP dispatch, and llms.txt without a second
-adapter layer.
+[Furatena’s catalog](https://github.com/lbliii/furatena/blob/main/src/furatena/catalog/mcp.py)
+uses Milo to expose documentation search and retrieval to MCP clients.
 
-[Get started](https://lbliii.github.io/milo-cli/docs/get-started/) ·
-[Read the docs](https://lbliii.github.io/milo-cli/docs/) ·
-[Compare with Typer + FastMCP](https://lbliii.github.io/milo-cli/docs/about/comparisons/)
+[Try the console](https://lbliii.github.io/milo-cli/) · [Quickstart](https://lbliii.github.io/milo-cli/docs/get-started/) · [Compare Typer and FastMCP](https://lbliii.github.io/milo-cli/docs/about/comparisons/)
 
-[Architecture](docs/architecture-guide.md)
+## Run a command and verify its MCP tool
 
-## Prove It in 60 Seconds
-
-With [`uv`](https://docs.astral.sh/uv/) installed, paste this into a clean
-directory. `uv` downloads Python 3.14 and Milo when needed:
+With [uv](https://docs.astral.sh/uv/) installed, run these commands in an
+empty directory. They create a working project, call its greeting command
+and verify both transports.
 
 ```bash milo-docs:skip reason=downloads-package-and-creates-project
 uvx --python 3.14 --from milo-cli milo new hello_milo
@@ -33,34 +29,30 @@ uv run --python 3.14 --with milo-cli python hello_milo/app.py greet --name World
 uv run --python 3.14 --with milo-cli milo verify hello_milo/app.py --transport both
 ```
 
-The command prints `Hello, World!`. The verifier
-([evidence: verify-ten-check-conformance](./public-claims.json)) exercises
-import, schema generation, MCP discovery, MCP Apps conformance, gateway
-projection, a real subprocess JSON-RPC handshake, and, with `--transport both`,
-the dependency-free ASGI HTTP transport. Do not register a new tool until it
-reports zero failures.
+The command prints `Hello, World!`. The verifier checks the generated schema
+and discovery metadata, starts a subprocess for a real JSON-RPC handshake and
+exercises the ASGI HTTP transport. Do not register a new tool until it reports zero failures.
 
-Give Claude Code the same file as a local stdio MCP server:
+<details>
+<summary>Connect the verified project to Claude Code over stdio</summary>
 
 ```bash milo-docs:skip reason=requires-claude-cli-and-user-registration
 claude mcp add --transport stdio hello_milo -- \
   uv run --python 3.14 --with milo-cli python "$PWD/hello_milo/app.py" --mcp
 ```
 
-Now the terminal and the agent call the same function.
+</details>
 
 ## What is Milo?
 
-Milo is a pure-Python framework for capabilities that must stay aligned across
-human and agent interfaces. One command definition owns **CLI + MCP + llms.txt**,
-including parsing, generated schema, validation, discovery, dispatch, and
-structured results.
+Milo is a Python 3.14+ framework for building a CLI and an MCP server together.
+Here’s the core of the [greeting example](examples/greet). Save it as
+`app.py` and install `milo-cli` with `python -m pip install milo-cli`.
 
 ```python milo-docs:compile
 from milo import CLI
 
 cli = CLI(name="greet", description="Say hello", version="1.0")
-
 
 @cli.command("greet", description="Return a greeting")
 def greet(name: str, loud: bool = False) -> str:
@@ -73,88 +65,32 @@ def greet(name: str, loud: bool = False) -> str:
     message = f"Hello, {name}!"
     return message.upper() if loud else message
 
-
 if __name__ == "__main__":
     cli.run()
 ```
 
-That definition becomes:
+Try all three outputs from this file.
 
-| Surface | Milo derives |
-|---|---|
-| Human CLI | argparse command, help, flags, exit behavior, and terminal rendering |
-| Python | direct typed dispatch through `invoke()`, `call()`, and `call_raw()` |
-| MCP | truthful `inputSchema`, validation, tool metadata, and JSON-RPC dispatch |
-| Discovery | llms.txt and MCP `tools/list` from the same registered command |
+| Command | Result |
+| --- | --- |
+| `python app.py greet --name Ada --loud` | Prints `HELLO, ADA!` in the terminal. |
+| `python app.py --llms-txt` | Lists the command for discovery. |
+| `python app.py --mcp` | Waits for a client to call tools over standard input and output. |
 
-## Why Milo
+## When to choose Milo
 
-- **One contract, not synchronized wrappers.** A renamed option or tighter
-  constraint cannot quietly update the CLI while leaving the MCP tool behind.
-- **Verification is part of the product.** `milo verify app.py` checks the
-  assembled application, not just an isolated schema. `--transport both` also
-  proves the dependency-free ASGI HTTP transport.
-- **Stdio and embeddable HTTP.** The same command contract runs locally with
-  `--mcp`, inside an ASGI host through `cli.asgi_app()`, or through the
-  optional `milo-cli[http]` adapter. Uvicorn stays out of the base install.
-- **Humans and agents get appropriate presentation.** A person can receive a
-  confirmation flow or terminal UI while an agent receives structured input,
-  progress, errors, and results.
-- **Types stay auditable.** Standard annotations, `Annotated[...]` constraints,
-  defaults, and docstrings are the schema source—without another model layer.
-- **Terminal applications are first-class.** Immutable state, pure reducers,
-  Kida views, forms, flows, commands, and sagas support interactive tools when a
-  single command needs a richer human experience.
-- **Free-threading ready.** Milo is tested with `PYTHON_GIL=0` on Python 3.14t.
-  ([evidence: free-threaded-runtime](./public-claims.json))
-- **One runtime dependency.** Milo depends only on `kida-templates`; there is no
-  Click, Rich, Pydantic, curses, or compiled runtime layer.
-  ([evidence: one-runtime-dependency](./public-claims.json))
+Use Milo when the same operation needs a terminal interface and a structured
+tool. A deployment command, for instance, can ask a person for confirmation
+while exposing progress and structured results to an agent. See the
+[deploy example](examples/deploy).
 
-## Use Milo For
+If you only need a CLI, start with Typer. If you need a standalone MCP server
+with its own hosting and authentication, look at FastMCP. When you need both
+interfaces to agree, [compare the same command in each approach](https://lbliii.github.io/milo-cli/docs/about/comparisons/).
 
-- Internal or developer CLIs that agents should discover and call safely.
-- Dual-mode commands: interactive for people, structured over MCP for agents.
-- Tool gateways that collect several local CLIs behind one agent connection.
-- Wizards, installers, forms, and multi-screen terminal workflows.
-- Commands that stream progress or expose resources and MCP Apps UI metadata.
-- Refactorable command suites that need schema, direct-dispatch, and protocol
-  parity tests.
-
-If MCP itself is the product—including hosted transports, clients, auth, and
-deployment—start with FastMCP. If only the polished human CLI matters, Typer may
-be the stronger fit. Choose Milo when drift between the human and agent
-surfaces is the problem you want the framework to own.
-
-Migrating an established framework or developer CLI? The
-[mature-CLI adoption guide](https://lbliii.github.io/milo-cli/docs/get-started/migrate-existing-cli/framework-adoption/)
-covers compatibility inventory, phased cutover, and exact-version downstream
-proof.
-
-## Interactive Terminal Apps
-
-Milo also supplies an Elm-style runtime for commands that need more than line
-output:
-
-```python milo-docs:compile
-from milo import Action, App
-
-
-def reducer(state, action: Action):
-    if state is None:
-        return {"count": 0}
-    if action.type == "INCREMENT":
-        return {"count": state["count"] + 1}
-    return state
-
-
-app = App(template="counter.kida", reducer=reducer, initial_state=None)
-```
-
-State remains explicit, reducers remain pure, effects move through `Cmd` or
-sagas, and Kida templates own presentation. See
-[Build Apps](https://lbliii.github.io/milo-cli/docs/build-apps/) for forms,
-flows, input, live rendering, cleanup, and testing.
+- **Existing CLI.** The [mature-CLI adoption guide](https://lbliii.github.io/milo-cli/docs/get-started/migrate-existing-cli/framework-adoption/) covers how to migrate one command at a time.
+- **Web service.** Mount `cli.asgi_app()` in an ASGI host or install the optional `milo-cli[http]` adapter.
+- **Terminal app.** Use [Kida views and reducers](https://lbliii.github.io/milo-cli/docs/build-apps/) for forms, wizards and multi-screen workflows.
 
 ## Examples
 
@@ -164,7 +100,7 @@ Start with [`examples/greet`](examples/greet), then use the
 | Example | What it demonstrates |
 |---|---|
 | [greet](examples/greet) | Smallest CLI + MCP + llms.txt definition |
-| [deploy](examples/deploy) | Flagship dual-mode command with progress and confirmation |
+| [deploy](examples/deploy) | Deploy with progress and confirmation from the CLI or MCP |
 | [mcp_app](examples/mcp_app) | MCP Apps UI resource with structured fallback |
 | [ctxdemo](examples/ctxdemo) | Context injection, output, progress, and confirmation |
 | [groups](examples/groups) | Nested command groups |
@@ -188,30 +124,17 @@ Start with [`examples/greet`](examples/greet), then use the
 For a recording-ready demonstration of hooks, CLI, MCP, TUI, and MCP Apps in
 one scenario, run the [Waypoint showcase](showcase/waypoint/).
 
-## Explore
+## Project notes
 
-- [Agent quickstart](docs/agent-quickstart.md): from typed function to verified
-  Claude MCP tool.
-- [Testing guide](docs/testing.md): schema, direct dispatch, MCP dispatch,
-  verifier, rendering, and free-threading proof.
-- [Build CLIs](https://lbliii.github.io/milo-cli/docs/build-clis/): commands,
-  groups, context, output, MCP, gateway, help, and llms.txt.
-- [Build Apps](https://lbliii.github.io/milo-cli/docs/build-apps/): state,
-  reducers, templates, forms, flows, effects, input, and live rendering.
-- [Quality](https://lbliii.github.io/milo-cli/docs/quality/): verification,
-  testing, debugging, and pipelines.
-- [Reference](https://lbliii.github.io/milo-cli/docs/reference/): schema,
-  dispatch, error codes, actions, and public types.
+Milo is pre-1.0. The [release notes](https://lbliii.github.io/milo-cli/releases/)
+cover upgrades. The following links point to the checks behind each claim.
 
-## Status
+- CLI + MCP + llms.txt from one definition ([evidence: one-definition-three-surfaces](./public-claims.json))
+- Transport and schema verification ([evidence: verify-ten-check-conformance](./public-claims.json))
+- Free-threading ready, tested on Python 3.14t with `PYTHON_GIL=0` ([evidence: free-threaded-runtime](./public-claims.json))
+- One runtime dependency, `kida-templates` ([evidence: one-runtime-dependency](./public-claims.json))
 
-Milo is pre-1.0. The core commitment is stable: one typed definition owns its
-human CLI, Python dispatch, MCP tool, and agent discovery contract. Public
-claims are classified in [`public-claims.json`](public-claims.json); pending
-claims stay out of product copy until their evidence lands.
-
-See the [release notes](https://lbliii.github.io/milo-cli/releases/) for current
-changes and migration guidance.
+[Agent quickstart](docs/agent-quickstart.md) · [Testing](docs/testing.md) · [Architecture](docs/architecture-guide.md) · [API reference](https://lbliii.github.io/milo-cli/docs/reference/)
 
 ## Development
 
