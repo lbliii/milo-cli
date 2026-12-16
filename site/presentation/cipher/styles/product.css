@@ -1655,6 +1655,21 @@ body.fura-root[data-fura-presentation] {
       max-width: 100%;
     }
   }
+  @media (max-width: 420px) and (max-height: 820px) {
+    & .drop {
+      width: min(78%, 28vh);
+      margin: 10px auto 12px;
+    }
+    & .credits h1 {
+      margin: 12px 0 16px;
+    }
+    & .credits h2 {
+      font-size: clamp(32px, 10vw, 39px);
+    }
+    & .credits p {
+      margin: 14px 0 18px;
+    }
+  }
   @media (min-width: 510px) and (max-width: 760px) {
     & .drop {
       margin-bottom: -8vw;
