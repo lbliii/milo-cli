@@ -71,6 +71,12 @@
         needle.style.transform = "rotate(" + angle + "deg)";
       });
 
+      function replay(from = 0) {
+        if (clock.replay) return clock.replay(from);
+        if (!motion.canMove(rack)) return clock.seek(1);
+        clock.seek(from);
+        clock.play();
+      }
       function select(index, initial = false) {
         const [label, output] = channels[index];
         rack.dataset.channel = String(index);
@@ -83,10 +89,7 @@
         start = angle;
         target = (index - 1) * 51;
         if (initial) clock.seek(1);
-        else {
-          clock.seek(0);
-          clock.play();
-        }
+        else replay();
       }
       function step(direction) {
         select((Number(rack.dataset.channel) + direction + keys.length) % keys.length);
@@ -101,8 +104,7 @@
       rack.querySelector('[data-action="feed"]').addEventListener("click", () => {
         // Reprint the current result without changing the selected channel.
         start = target;
-        clock.seek("print.start");
-        clock.play();
+        replay("print.start");
       }, {signal});
       select(Number(rack.dataset.channel), true);
       rack.setAttribute("data-active", "");
