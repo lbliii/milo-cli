@@ -94,6 +94,10 @@ interfaces to agree, [compare the same command in each approach](https://lbliii.
 - **Web service.** Mount `cli.asgi_app()` in an ASGI host or install the optional `milo-cli[http]` adapter.
 - **Terminal app.** Use [Kida views and reducers](https://lbliii.github.io/milo-cli/docs/build-apps/) for forms, wizards and multi-screen workflows.
 
+Getting [Typer’s “unexpected extra argument”](https://lbliii.github.io/milo-cli/docs/get-started/migrate-existing-cli/from-typer/#why-typer-reports-an-unexpected-extra-argument)?
+[Check both command lines](https://lbliii.github.io/milo-cli/docs/get-started/migrate-existing-cli/from-typer/#check-both-command-lines) before updating scripts that call your CLI.
+If a command reaches your service but returns the wrong page, [trace the request](https://lbliii.github.io/lbliii/python-web-troubleshooting/).
+
 ## Examples
 
 Start with [`examples/greet`](examples/greet), then use the
