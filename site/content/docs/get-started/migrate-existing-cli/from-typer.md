@@ -66,6 +66,8 @@ def main():
 Now `python before.py greet Ada --loud` prints `HELLO, ADA!`. If all you
 needed was a stable command name in Typer, you can stop here.
 
+Official reference for the callback pattern — [Typer callbacks](https://typer.tiangolo.com/tutorial/commands/callback/).
+
 ## After
 
 To expose that greeting as an MCP tool too, save the following as `app.py`
