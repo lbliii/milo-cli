@@ -240,6 +240,43 @@ script = install_completions(cli, shell="zsh")  # or "bash", "fish"
 
 If `shell` is omitted, it auto-detects from the `$SHELL` environment variable.
 
+### Typer shell completion installed but Tab does nothing
+
+Imagine `greet --help` works, yet Tab only offers filenames. The shell
+needs a completion registered for the **exact executable name** you type.
+Start in the terminal where it fails.
+
+```text
+greet on PATH → generated script → loaded by this shell → Tab after "greet "
+```
+
+1. Run `type -a greet`. If it names a different environment, activate
+   the one containing the CLI. Running `python app.py` does not create
+   a command called `greet`.
+2. For a Typer app, inspect `greet --show-completion` and check that the
+   output matches your shell. After `greet --install-completion`, open
+   a fresh shell as described in the [Typer guide](https://typer.tiangolo.com/tutorial/options-autocompletion/).
+   If neither flag exists, check whether the app disabled completion.
+3. In Bash, `complete -p greet` prints the active binding. If it is missing,
+   check which startup file the current shell reads. In Zsh, check
+   `whence compdef` and initialize the completion system before loading
+   a script that calls `compdef`.
+
+You can isolate registration from installation with Milo's
+[greeting command](/docs/build-clis/mcp/). In Bash, from the repository
+root with Milo installed, load the trusted local sample for this session.
+
+```bash
+python examples/greet/app.py --completions bash > greet-completion.bash
+source ./greet-completion.bash
+complete -p greet
+```
+
+Look for `-F _greet_completions greet`. This proves Bash knows the
+binding. You still need the `greet` executable on PATH to run the
+command. If the binding disappears in a fresh terminal, fix its startup
+file before changing your Python annotations.
+
 ## Doctor diagnostics
 
 The doctor system runs health checks against your CLI environment. Define what to verify, and `run_doctor` checks it all at once:

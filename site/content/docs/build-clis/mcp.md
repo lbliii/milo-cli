@@ -36,6 +36,39 @@ If Typer rejects the name you pass, [check how it reads a single command](/docs/
 [Compare Milo with Typer and FastMCP](/docs/about/comparisons/) before
 choosing whether to move a command.
 
+### Check the command before connecting a host
+
+Suppose the terminal shouts, but the assistant always whispers. Follow
+`loud` across the boundary. Run these commands from a Milo checkout in
+a Python 3.14 environment with `milo-cli` installed.
+
+```text
+                      ┌─ CLI flag --loud ────────┐
+greet(name, loud) ────┤                           ├─ HELLO, ADA!
+                      └─ MCP JSON {"loud":true} ─┘
+```
+
+```bash
+python examples/greet/app.py greet --name Ada --loud
+python examples/greet/app.py --mcp
+```
+
+The second process waits for a client. Paste this request on one line
+to exercise the call directly in Milo, then end input with Ctrl+D.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada","loud":true}}}
+```
+
+Look for `HELLO, ADA!` in the result. A real host also negotiates the
+protocol and discovers the tools. Configure it with the absolute Python
+executable from that environment and the absolute script path followed by
+`--mcp`. If only the host fails, inspect its saved tool definition and
+refresh discovery. In particular, compare `true` with the string `"true"`.
+
+[Inspect the generated schema](https://lbliii.github.io/lbliii/mcp-schema-validator/)
+to see whether the host received the boolean and the required name.
+
 ## How discovery works
 
 Every Milo CLI can run as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server, exposing eligible registered commands as tools that AI agents can discover and invoke. Milo serves the final **MCP 2026-07-28** specification over stdio and dependency-free ASGI HTTP, plus the legacy **MCP 2025-11-25** revision over stdio. The official MCP conformance suite runs against Milo for the 2026-07-28 requirement set; see the conformance matrix in the repository for what is covered.
