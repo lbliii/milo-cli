@@ -98,6 +98,8 @@ Getting [Typer’s “unexpected extra argument”](https://lbliii.github.io/mil
 [Check both command lines](https://lbliii.github.io/milo-cli/docs/get-started/migrate-existing-cli/from-typer/#check-both-command-lines) before updating scripts that call your CLI.
 If a command reaches your service but returns the wrong page, [trace the request](https://lbliii.github.io/lbliii/python-web-troubleshooting/).
 
+[Preview a command’s MCP input schema](https://lbliii.github.io/lbliii/cli-to-mcp-schema/) · [Download the Python example](https://lbliii.github.io/lbliii/assets/labs/milo-cli.zip)
+
 ## Examples
 
 Start with [`examples/greet`](examples/greet), then use the
