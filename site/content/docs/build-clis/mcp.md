@@ -1,7 +1,7 @@
 ---
-title: MCP Server
+title: "Expose Python CLI commands as MCP tools with Milo"
 nav_title: MCP
-description: Expose CLI commands as MCP tools, register CLIs for discovery, and run a unified gateway.
+description: "Use one typed Python command for a CLI and an MCP server. Compare flags with the tool schema and verify stdio and HTTP."
 weight: 75
 draft: false
 lang: en
@@ -10,6 +10,32 @@ keywords: [mcp, model-context-protocol, ai, agent, json-rpc, tools, gateway, reg
 category: build-clis
 icon: cpu
 ---
+
+## Turn one Python command into an MCP tool
+
+Open [the greeting example](https://github.com/lbliii/milo-cli/tree/main/examples/greet).
+Its `greet(name: str, loud: bool = False)` function adds one optional switch
+to the original name argument. Compare the same input in both interfaces.
+
+| Interface | Without the switch | With it |
+| --- | --- | --- |
+| Terminal | `greet --name Ada` | `greet --name Ada --loud` |
+| MCP arguments | `{"name":"Ada"}` | `{"name":"Ada","loud":true}` |
+| Result | `Hello, Ada!` | `HELLO, ADA!` |
+
+The new field is a boolean in the MCP input schema. From the repository
+root with Milo installed, check discovery and both transports.
+
+```bash
+milo verify examples/greet/app.py --transport both
+```
+
+If you already ship a CLI, start with [Click](/docs/get-started/migrate-existing-cli/from-click/)
+or [Typer](/docs/get-started/migrate-existing-cli/from-typer/).
+[Compare Milo with Typer and FastMCP](/docs/about/comparisons/) before
+choosing whether to move a command.
+
+## How discovery works
 
 Every Milo CLI can run as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server, exposing eligible registered commands as tools that AI agents can discover and invoke. Milo serves the final **MCP 2026-07-28** specification over stdio and dependency-free ASGI HTTP, plus the legacy **MCP 2025-11-25** revision over stdio. The official MCP conformance suite runs against Milo for the 2026-07-28 requirement set; see the conformance matrix in the repository for what is covered.
 

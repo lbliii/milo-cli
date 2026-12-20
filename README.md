@@ -17,6 +17,8 @@ uses Milo to expose documentation search and retrieval to MCP clients.
 
 [Try the console](https://lbliii.github.io/milo-cli/) · [Quickstart](https://lbliii.github.io/milo-cli/docs/get-started/) · [Compare Typer and FastMCP](https://lbliii.github.io/milo-cli/docs/about/comparisons/)
 
+[Verify a Python command as an MCP tool](https://lbliii.github.io/milo-cli/docs/build-clis/mcp/)
+
 ## Run a command and verify its MCP tool
 
 With [uv](https://docs.astral.sh/uv/) installed, run these commands in an
