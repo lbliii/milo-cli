@@ -1,6 +1,0 @@
-mounts:
-  - id: milo-cli
-    label: Milo
-    content_root: content
-    default: true
-    extensions: [".md"]
