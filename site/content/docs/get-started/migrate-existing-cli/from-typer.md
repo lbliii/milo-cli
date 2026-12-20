@@ -108,6 +108,30 @@ The first command prints `HELLO, ADA!`. The second lists `greet` with
 pass `Ada` positionally. Keeping the Python signature alone won’t preserve
 those calls.
 
+## Check both command lines
+
+Before changing a script that calls the greeter, run this beside `before.py`
+and `app.py` with both packages installed. Use the original single-command
+Typer file. If you added the callback above, set `prefix = ["greet"]`.
+
+```python milo-docs:compile
+import subprocess
+import sys
+
+prefix = []
+def run(*args):
+    return subprocess.check_output([sys.executable, *args], text=True).strip()
+
+for flags, expected in [([], "Hello, Ada!"), (["--loud"], "HELLO, ADA!")]:
+    assert run("before.py", *prefix, "Ada", *flags) == expected
+    assert run("app.py", "greet", "--name", "Ada", *flags) == expected
+```
+
+A silent run means both greetings agree in both modes. If Typer rejects
+`Ada`, [check which word it consumed](https://lbliii.github.io/milo-cli/docs/get-started/migrate-existing-cli/from-typer/#why-typer-reports-an-unexpected-extra-argument). If the terminal works
+and a tool call fails, continue to the agent contract below. For a failure
+after the tool reaches your service, [trace the web request](https://lbliii.github.io/lbliii/python-web-troubleshooting/).
+
 ## Mapping
 
 | Typer concept | Milo equivalent |
