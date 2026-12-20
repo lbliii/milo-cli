@@ -32,6 +32,7 @@ milo verify examples/greet/app.py --transport both
 
 If you already ship a CLI, start with [Click](/docs/get-started/migrate-existing-cli/from-click/)
 or [Typer](/docs/get-started/migrate-existing-cli/from-typer/).
+If Typer rejects the name you pass, [check how it reads a single command](/docs/get-started/migrate-existing-cli/from-typer/#why-typer-reports-an-unexpected-extra-argument).
 [Compare Milo with Typer and FastMCP](/docs/about/comparisons/) before
 choosing whether to move a command.
 

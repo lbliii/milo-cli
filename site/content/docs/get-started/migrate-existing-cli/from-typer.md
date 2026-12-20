@@ -1,6 +1,7 @@
 ---
-title: From Typer
-description: Move from type-hint CLI ergonomics to Milo's CLI/MCP/llms.txt contract.
+title: "Migrate a single Typer command to Milo"
+nav_title: From Typer
+description: "Fix Typer’s unexpected extra argument error, then follow the same greeting through a named Milo command and an MCP tool call."
 weight: 30
 draft: false
 lang: en
@@ -10,14 +11,13 @@ category: onboarding
 icon: terminal
 ---
 
-Typer and Milo both make Python type hints central to CLI authoring. The main
-migration question is not syntax; it is contract surface. Milo adds MCP
-`tools/list`, MCP `tools/call`, llms.txt discovery, structured error data, and
-`milo verify` to the same typed function.
-
-Official references: [Typer first steps](https://typer.tiangolo.com/tutorial/first-steps/) and [Typer command arguments](https://typer.tiangolo.com/tutorial/commands/arguments/).
+You wrote a function called `greet`. You run `python before.py greet Ada`,
+and Typer says Ada is an unexpected extra argument. Which word did it
+take as the name?
 
 ## Before
+
+Save this as `before.py` in an environment with Typer installed.
 
 ```python milo-docs:compile
 import typer
@@ -35,7 +35,44 @@ if __name__ == "__main__":
     app()
 ```
 
+## Why Typer reports an unexpected extra argument
+
+Run both commands against the same file.
+
+```bash
+python before.py greet Ada
+python before.py Ada
+```
+
+The first prints `Got unexpected extra argument(s) (Ada)` with Typer 0.29.5.
+The second prints `Hello, Ada!`. With [one command and no callback](https://typer.tiangolo.com/tutorial/commands/one-or-multiple/),
+Typer runs `greet` directly. The first word after the filename fills `name`.
+
+```text
+python before.py greet Ada
+                 │     └── no argument left to fill
+                 └──────── name = "greet"
+```
+
+If you want callers to type `greet` today and keep typing it when you add
+another command, insert this above the `if __name__` line in `before.py`.
+
+```python milo-docs:compile
+@app.callback()
+def main():
+    pass
+```
+
+Now `python before.py greet Ada --loud` prints `HELLO, ADA!`. If all you
+needed was a stable command name in Typer, you can stop here.
+
+Official reference for the callback pattern — [Typer callbacks](https://typer.tiangolo.com/tutorial/commands/callback/).
+
 ## After
+
+To expose that greeting as an MCP tool too, save the following as `app.py`
+with `milo-cli` installed. Give the command its public name and return the
+greeting so both the terminal and a tool caller can use it.
 
 ```python milo-docs:compile
 from milo import CLI
@@ -59,6 +96,18 @@ if __name__ == "__main__":
     cli.run()
 ```
 
+Try the same greeting, then check what a caller can discover.
+
+```bash
+python app.py greet --name Ada --loud
+python app.py --llms-txt
+```
+
+The first command prints `HELLO, ADA!`. The second lists `greet` with
+`--name` required and `--loud` optional. Update any shell scripts that
+pass `Ada` positionally. Keeping the Python signature alone won’t preserve
+those calls.
+
 ## Mapping
 
 | Typer concept | Milo equivalent |
@@ -66,29 +115,25 @@ if __name__ == "__main__":
 | `typer.run(main)` | `cli = CLI(...); @cli.command(...); cli.run()` |
 | `app = typer.Typer()` | `cli = CLI(...)` |
 | `@app.command()` | `@cli.command("name", description="...")` |
-| Required argument from `name: str` | Required schema field from `name: str` |
+| Required argument from `name: str` | Required `--name` option and schema field |
 | Option from `flag: bool = False` | Optional flag from `flag: bool = False` |
 | Function docstring help | Function docstring plus `Args:` parameter descriptions |
 
-## Add The Agent Contract
+## Add the agent contract
 
-After migrating a Typer command, add these checks:
-
-```bash
-uv run python app.py --llms-txt
-uv run milo verify app.py
-uv run pytest tests/ -q
-```
-
-And test MCP dispatch directly:
+Run `milo verify app.py` to check that discovery lists `greet` and that
+the MCP transport works. To check the greeting itself, save this next to
+`app.py` as `test_greet.py` and run `python -m pytest test_greet.py` with
+pytest installed.
 
 ```python milo-docs:compile
+from app import cli
 from milo.mcp import _call_tool
 
 
 def test_mcp_dispatch():
-    result = _call_tool(cli, {"name": "greet", "arguments": {"name": "Agent"}})
-    assert result["content"][0]["text"] == "Hello, Agent!"
+    result = _call_tool(cli, {"name": "greet", "arguments": {"name": "Ada", "loud": True}})
+    assert result["content"][0]["text"] == "HELLO, ADA!"
 ```
 
 ## What To Watch
