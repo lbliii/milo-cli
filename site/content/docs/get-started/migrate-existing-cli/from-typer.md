@@ -132,6 +132,8 @@ A silent run means both greetings agree in both modes. If Typer rejects
 and a tool call fails, continue to the agent contract below. For a failure
 after the tool reaches your service, [trace the web request](https://lbliii.github.io/lbliii/python-web-troubleshooting/).
 
+[Preview the greeting’s MCP input schema](https://lbliii.github.io/lbliii/cli-to-mcp-schema/). Remove the default from `loud` and check the required fields. Run the download to see the schema Milo generates from the original command and docstring.
+
 ## Mapping
 
 | Typer concept | Milo equivalent |
