@@ -24,7 +24,7 @@ publisher="$(mktemp -d)/publisher"
 uv venv --python 3.14t "$publisher"
 uv pip install --python "$publisher/bin/python" -r site/publisher.txt
 uv pip check --python "$publisher/bin/python"
-"$publisher/bin/fura" --app-root site serve --author
+"$publisher/bin/fura" --app-root site serve
 ```
 
 Stop the preview and run the following from the same shell for a static build.
@@ -33,7 +33,7 @@ A fresh directory keeps prior exports out of the artifact.
 ```sh
 export FURA_OUTPUT_ROOT="$(mktemp -d)"
 "$publisher/bin/fura" --app-root site check --content-only --warnings-as-errors
-"$publisher/bin/fura" --app-root site export --fresh --base-path /milo-cli --base-url https://lbliii.github.io/milo-cli
+"$publisher/bin/fura" --app-root site build --full --base-path /milo-cli --base-url https://lbliii.github.io/milo-cli
 "$publisher/bin/python" site/verify_pages.py
 ```
 
