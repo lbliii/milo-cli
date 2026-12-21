@@ -1,7 +1,7 @@
 ---
-title: Help Rendering
+title: "Customize argparse help with Milo and Kida"
 nav_title: Help
-description: Drop-in argparse HelpFormatter using Kida templates.
+description: "Use a HelpFormatter to change command help output while keeping your argparse parser."
 weight: 90
 draft: false
 lang: en

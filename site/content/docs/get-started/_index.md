@@ -1,13 +1,14 @@
 ---
-title: Get Started
+title: "Get started with the Milo Python CLI framework"
 draft: false
 weight: 20
 lang: en
 type: doc
-description: Install Milo and build your first typed CLI command.
+description: "Install Milo, create a new command or find a migration path for a CLI you already maintain."
 keywords: [get started, installation, quickstart]
 tags: [onboarding]
 icon: rocket
+nav_title: "Get Started"
 ---
 
 Install Milo with `pip install milo-cli` (requires Python 3.14+), then scaffold

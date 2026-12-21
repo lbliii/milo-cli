@@ -1,7 +1,7 @@
 ---
-title: Sagas
+title: "Coordinate asynchronous work with Milo sagas"
 nav_title: Sagas
-description: Generator-based side effects with Call, Put, Select, Fork, Delay, Race, All, Take, and more.
+description: "Use a Python generator to call functions, dispatch actions, wait for delays or race competing tasks."
 weight: 20
 draft: false
 lang: en

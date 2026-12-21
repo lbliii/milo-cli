@@ -1,7 +1,7 @@
 ---
-title: Templates
+title: "Render terminal views with Kida templates in Milo"
 nav_title: Templates
-description: Kida-powered terminal rendering with built-in form, field, help, and progress templates.
+description: "Display fields, form errors, help and progress in a terminal app using Milo’s template helpers."
 weight: 60
 draft: false
 lang: en

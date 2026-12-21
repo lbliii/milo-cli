@@ -1,7 +1,7 @@
 ---
-title: Install Milo
+title: "Install milo-cli with pip or uv"
 nav_title: Install
-description: Install Milo using pip, uv, or from source.
+description: "Set up the Milo Python package in a project or install a checkout when working on the framework."
 weight: 10
 draft: false
 lang: en

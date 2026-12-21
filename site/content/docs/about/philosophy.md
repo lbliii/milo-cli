@@ -1,6 +1,6 @@
 ---
-title: Philosophy
-description: The design constraints behind Milo's command and app model.
+title: "Why Milo builds commands from Python functions"
+description: "Understand the design choices behind the CLI and application APIs before choosing an interface."
 weight: 5
 draft: false
 lang: en
@@ -8,6 +8,7 @@ tags: [about, philosophy]
 keywords: [philosophy, design, cli, mcp]
 category: about
 icon: compass
+nav_title: "Philosophy"
 ---
 
 Milo starts from one constraint: a typed Python function should safely become a

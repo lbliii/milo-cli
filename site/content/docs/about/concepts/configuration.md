@@ -1,7 +1,7 @@
 ---
-title: Configuration
+title: "Load and merge CLI configuration with Milo"
 nav_title: Config
-description: Configuration system with TOML/YAML/JSON loading, deep merge, profiles, and origin tracking.
+description: "Use ConfigSpec to combine TOML, YAML or JSON files with profiles and overrides, and check which value takes precedence."
 weight: 30
 draft: false
 lang: en

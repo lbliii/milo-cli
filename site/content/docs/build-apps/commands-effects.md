@@ -1,7 +1,7 @@
 ---
-title: Commands
+title: "Run side effects in a Milo terminal app"
 nav_title: Commands
-description: Lightweight Cmd thunks, Batch, Sequence, TickCmd, and ViewState for simple side effects.
+description: "Choose between a single command, a batch, an ordered sequence and a timer for work outside a reducer."
 weight: 25
 draft: false
 lang: en

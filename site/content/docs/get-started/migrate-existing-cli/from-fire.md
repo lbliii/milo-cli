@@ -1,6 +1,6 @@
 ---
-title: From Python Fire
-description: Narrow automatic Python object exposure into explicit Milo command contracts.
+title: "Migrate Python Fire commands to Milo"
+description: "Replace automatic object exposure with explicitly registered functions and choose which names users can call."
 weight: 40
 draft: false
 lang: en
@@ -8,6 +8,7 @@ tags: [migration, fire, cli]
 keywords: [python fire, migration, automatic cli, schema]
 category: onboarding
 icon: zap
+nav_title: "From Python Fire"
 ---
 
 Python Fire is optimized for turning Python objects into CLIs with very little

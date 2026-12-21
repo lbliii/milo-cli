@@ -1,7 +1,7 @@
 ---
-title: Dispatch Contract
+title: "Compare CLI, Python and MCP calls in Milo"
 nav_title: Dispatch
-description: How CLI, programmatic, and MCP command calls agree.
+description: "Check how the same registered function receives arguments through three different entry points."
 weight: 18
 draft: false
 lang: en

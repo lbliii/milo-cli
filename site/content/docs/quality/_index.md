@@ -1,11 +1,11 @@
 ---
-title: Quality and Operations
+title: "Test and debug Milo CLIs and terminal apps"
 nav_title: Quality
 draft: false
 weight: 50
 lang: en
 type: doc
-description: Test, verify, debug, and operate Milo CLIs and apps.
+description: "Choose a test, verification or diagnostic workflow for a command or an interactive terminal session."
 keywords: [testing, verify, debugging, pipeline, deployment]
 tags: [quality, operations]
 icon: check-circle

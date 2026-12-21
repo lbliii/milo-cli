@@ -1,6 +1,6 @@
 ---
-title: From argparse
-description: Replace parser-first argparse code with typed Milo command handlers.
+title: "Migrate an argparse CLI to Milo"
+description: "Move arguments from parser declarations into typed command handlers while preserving your command line."
 weight: 10
 draft: false
 lang: en
@@ -8,6 +8,7 @@ tags: [migration, argparse, cli]
 keywords: [argparse, migration, parser, ArgumentParser]
 category: onboarding
 icon: terminal
+nav_title: "From argparse"
 ---
 
 `argparse` is parser-first: you create an `ArgumentParser`, attach arguments,

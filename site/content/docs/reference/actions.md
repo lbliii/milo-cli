@@ -1,7 +1,7 @@
 ---
-title: Built-in Actions
+title: "Built-in actions dispatched by Milo"
 nav_title: Actions
-description: Every action Milo dispatches automatically.
+description: "Look up the actions Milo sends automatically when your terminal application runs."
 weight: 10
 draft: false
 lang: en
