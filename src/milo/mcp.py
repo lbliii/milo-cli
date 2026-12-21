@@ -438,6 +438,9 @@ def _pipeline_timeline_resource() -> dict[str, Any]:
 def list_tools(cli: CLI, *, include_ui: bool = True) -> list[dict[str, Any]]:
     """Generate MCP tools/list response from all commands including groups.
 
+    [Check a command before connecting a host](https://lbliii.github.io/milo-cli/docs/build-clis/mcp/#check-the-command-before-connecting-a-host)
+    to compare its input schema with a real call.
+
     Group commands use dot-notation names: ``site.build``, ``site.config.show``.
     Includes outputSchema when return type annotations are available.
     Skips commands that fail to import with a warning.

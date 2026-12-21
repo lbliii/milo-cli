@@ -10,14 +10,29 @@ category: onboarding
 icon: workflow
 ---
 
-A mature CLI migration is a compatibility project, not a decorator rewrite.
-Users and automation already depend on argv spellings, help meaning, output
-channels, exit codes, import cost, and failure behavior. Milo adds programmatic,
-MCP, and llms.txt surfaces, so the migration must prove those new surfaces
-without silently changing the old one.
+An automated job may depend on your CLI writing errors to stderr and
+exiting with a particular code. Capture one success and one failure before
+changing the parser. This example uses Python’s built-in JSON command so you
+can run it without installing another CLI.
 
-Use this workflow for framework CLIs, developer tools, and other command trees
-where a clean-slate recipe is not enough. For a single small parser, start with
+```python milo-docs:compile
+import subprocess
+import sys
+
+for flag in ("--help", "--unknown-option"):
+    result = subprocess.run(
+        [sys.executable, "-m", "json.tool", flag],
+        capture_output=True, text=True, check=False,
+    )
+    print(flag, result.returncode, bool(result.stdout), bool(result.stderr))
+```
+
+Help prints `--help 0 True False`. The rejected option prints
+`--unknown-option 2 False True`. Replace the command and flags with yours,
+save both outputs and repeat the check against the Milo entry point.
+Keep the original exit codes even if your CLI uses different ones.
+
+For a single small parser, start with
 [[docs/get-started/migrate-existing-cli/from-argparse|From argparse]].
 
 ## 1. Freeze the compatibility inventory
