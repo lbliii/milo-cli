@@ -1,13 +1,14 @@
 ---
-title: Examples
+title: "Runnable examples for Milo CLIs and terminal apps"
 draft: false
 weight: 70
 lang: en
 type: doc
-description: Runnable example applications and copy paths.
+description: "Choose a working Python command or interactive application and find the source files to adapt."
 keywords: [examples, sample apps, cli, mcp, tui]
 tags: [examples]
 icon: package
+nav_title: "Examples"
 ---
 
 The repository examples are copy paths for real projects. Start with the

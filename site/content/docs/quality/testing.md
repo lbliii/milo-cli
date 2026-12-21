@@ -1,7 +1,7 @@
 ---
-title: Testing
+title: "Test a Milo terminal app with snapshots and replay"
 nav_title: Testing
-description: Snapshot testing, session recording, replay, and deterministic assertions.
+description: "Record a session and replay its input to check state and terminal output in a repeatable test."
 weight: 80
 draft: false
 lang: en

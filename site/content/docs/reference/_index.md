@@ -1,13 +1,14 @@
 ---
-title: Reference
+title: "Milo API, action and error reference"
 draft: false
 weight: 60
 lang: en
 type: doc
-description: API reference, built-in actions, error codes, and type definitions.
+description: "Find the Python type, built-in action or error code involved in a CLI or terminal app."
 keywords: [reference, api, errors, types, actions]
 tags: [reference]
 icon: search
+nav_title: "Reference"
 ---
 
 Technical reference for the Milo API surface.

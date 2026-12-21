@@ -1,6 +1,6 @@
 ---
-title: From Cobra
-description: Map Cobra command trees, flags, and generated app structure into Milo groups.
+title: "Translate a Cobra command tree to a Milo Python CLI"
+description: "Map Go command groups and flags to their Python equivalents and compare the generated project structure."
 weight: 50
 draft: false
 lang: en
@@ -8,6 +8,7 @@ tags: [migration, cobra, cli, go]
 keywords: [cobra, migration, go cli, groups, flags]
 category: onboarding
 icon: network
+nav_title: "From Cobra"
 ---
 
 Cobra is a Go CLI framework built around command structs, generated files, and

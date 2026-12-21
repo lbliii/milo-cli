@@ -1,7 +1,7 @@
 ---
-title: Command Groups
+title: "Organize a Python CLI with nested Milo commands"
 nav_title: Groups
-description: Nested command groups for hierarchical CLI structures.
+description: "Group related commands under a shared name so a user can navigate a hierarchy of subcommands."
 weight: 55
 draft: false
 lang: en

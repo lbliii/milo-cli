@@ -1,5 +1,5 @@
 ---
-title: Documentation
+title: "Milo documentation for Python CLIs and terminal apps"
 draft: false
 weight: 5
 lang: en
@@ -8,7 +8,7 @@ cascade:
   type: doc
   variant: standard
 category: documentation
-description: Learn how to build typed CLI commands and interactive terminal apps with Milo.
+description: "Start with a typed Python command, expose it to an MCP client or build a terminal interface that responds to input."
 keywords: [documentation, docs, milo, cli]
 menu:
   main:
@@ -16,6 +16,7 @@ menu:
 tags: [documentation, docs]
 variant: overview
 icon: book-open
+nav_title: "Documentation"
 ---
 
 :::::{cards}

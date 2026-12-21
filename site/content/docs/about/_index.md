@@ -1,13 +1,14 @@
 ---
-title: About
+title: "How Milo models commands and terminal apps"
 draft: false
 weight: 10
 lang: en
 type: doc
-description: Philosophy, architecture, concepts, thread safety, and ecosystem.
+description: "Explore the architecture, configuration and concurrency decisions behind Milo applications."
 keywords: [about, philosophy, architecture, concepts, lifecycle, thread safety]
 tags: [about]
 icon: info
+nav_title: "About"
 ---
 
 Background on Milo's philosophy, architecture, concepts, free-threading model,

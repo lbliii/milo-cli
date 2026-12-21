@@ -1,7 +1,7 @@
 ---
-title: CLI & Commands
+title: "Define Python CLI commands, flags and completions in Milo"
 nav_title: CLI
-description: AI-native CLI with typed commands, automatic argparse, MCP tools, and llms.txt.
+description: "Register a typed function, choose options and positional arguments, and check why shell completion may be missing."
 weight: 50
 draft: false
 lang: en

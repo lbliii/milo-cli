@@ -1,6 +1,6 @@
 ---
-title: Build a Counter App
-description: Build your first interactive Milo app with a reducer and Kida template.
+title: "Build a terminal counter with Milo and Kida"
+description: "Handle a key press in a reducer and display the updated count in a Kida terminal template."
 weight: 20
 draft: false
 lang: en
@@ -8,6 +8,7 @@ tags: [tutorial, interactive, app, reducer, templates]
 keywords: [counter, interactive app, reducer, kida, terminal]
 category: applied-tutorials
 icon: terminal
+nav_title: "Build a Counter App"
 ---
 
 This tutorial walks through a simple counter app: the smallest useful

@@ -1,7 +1,7 @@
 ---
-title: Types & Protocols
+title: "Milo Python types and protocols"
 nav_title: Types
-description: Frozen dataclasses, enums, and protocol definitions.
+description: "Look up the frozen dataclasses, enums and protocols used in command and app definitions."
 weight: 30
 draft: false
 lang: en

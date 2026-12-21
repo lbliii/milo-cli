@@ -1,6 +1,6 @@
 ---
-title: From Click
-description: Translate Click command decorators, options, groups, and context into Milo.
+title: "Migrate Click commands and options to Milo"
+description: "Translate Click decorators, command groups and context into Milo and compare the command lines."
 weight: 20
 draft: false
 lang: en
@@ -8,6 +8,7 @@ tags: [migration, click, cli]
 keywords: [click, migration, command, option, group, context]
 category: onboarding
 icon: terminal
+nav_title: "From Click"
 ---
 
 Click and Milo both use decorators, but they put the contract in different

@@ -1,24 +1,18 @@
 ---
-title: Quickstart
-description: Build a typed CLI command that also works as an MCP tool.
+title: "Create your first Python CLI command with Milo"
+description: "Generate a greeting command, run it with a name and a flag, then inspect its help and MCP tool definition."
 weight: 20
 draft: false
 lang: en
 tags: [onboarding, quickstart, cli, mcp]
 keywords: [quickstart, cli, mcp, llms-txt, verify]
 category: onboarding
+nav_title: "Quickstart"
 ---
 
-This guide starts with Milo's core contract: one typed Python function becomes a
-human CLI command, an MCP tool with a JSON Schema, and an llms.txt entry.
+Run `uv run milo new my_cli` to generate a project with a working `greet` command. You’ll see `Hello, Alice!` in the terminal, then check how the same function appears to an MCP client.
 
-**What You'll Learn**
-
-- [ ] Scaffold a minimal Milo CLI
-- [ ] Run the command from argv
-- [ ] Inspect the generated help and llms.txt output
-- [ ] Run the generated contract tests
-- [ ] Verify the CLI as an agent-facing MCP server
+Already have a command? [Connect it to an MCP host](/docs/build-clis/mcp/) or [look up how flags are registered](/docs/build-clis/commands/).
 
 ## Create a CLI
 

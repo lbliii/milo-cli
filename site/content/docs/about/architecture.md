@@ -1,6 +1,6 @@
 ---
-title: Architecture
-description: How Milo's Elm Architecture maps to terminal applications.
+title: "How Milo applies the Elm Architecture to terminal apps"
+description: "Trace an input event through a reducer, a state change and a new terminal view."
 weight: 10
 draft: false
 lang: en
@@ -8,6 +8,7 @@ tags: [about, architecture, elm]
 keywords: [architecture, elm, model-view-update, redux, design]
 category: about
 icon: tree-structure
+nav_title: "Architecture"
 ---
 
 Milo implements the Elm Architecture (Model-View-Update) for terminal applications. This page explains the pattern and how each piece maps to Milo's API.

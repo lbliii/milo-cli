@@ -1,7 +1,7 @@
 ---
-title: Schema Contract
+title: "How Milo generates JSON Schema from a Python function"
 nav_title: Schema
-description: How Milo derives JSON Schema from Python functions.
+description: "Trace a parameter annotation and default into the required fields and types an MCP client receives."
 weight: 15
 draft: false
 lang: en

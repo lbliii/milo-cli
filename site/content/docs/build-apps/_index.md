@@ -1,13 +1,14 @@
 ---
-title: Build Apps
+title: "Build an interactive Python terminal app with Milo"
 draft: false
 weight: 40
 lang: en
 type: doc
-description: Build reducer-driven terminal apps with templates, input, forms, flows, commands, and sagas.
+description: "Start with a reducer, connect keyboard input to state changes and render a view in the terminal."
 keywords: [apps, state, reducers, templates, forms, flows, sagas]
 tags: [apps, tui]
 icon: layers
+nav_title: "Build Apps"
 ---
 
 Build interactive terminal applications with explicit state, pure reducers,
