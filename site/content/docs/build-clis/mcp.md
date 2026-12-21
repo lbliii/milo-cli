@@ -69,6 +69,30 @@ refresh discovery. In particular, compare `true` with the string `"true"`.
 [Inspect the generated schema](https://lbliii.github.io/lbliii/mcp-schema-validator/)
 to see whether the host received the boolean and the required name.
 
+### Did the new flag reach the tool?
+
+Imagine you added `--loud` on Friday. The terminal shouts, but on Monday
+the host still offers only a name box. If you wrote the JSON schema
+separately, adding the Python flag left a second edit to make.
+
+[Add the flag to the greeting](https://lbliii.github.io/lbliii/cli-to-mcp-schema/#compare).
+The download asks Milo for the tool definition before and after the edit.
+
+| Command | Fields in the saved original schema | Fields from Milo |
+|---|---|---|
+| `greet(name: str)` | name | name |
+| `greet(name: str, loud: bool = False)` | name | name, loud |
+
+Milo derives the schema from the registered command. The default keeps
+`loud` optional so existing callers can still send just `name`.
+Check `list_tools(cli)` first. If the field is there, restart the server
+with the new code and refresh the host’s tool list before editing the
+signature again.
+
+Keep a separate adapter when the public tool needs a different interface.
+A maintenance flag that belongs only in the terminal is a good reason to
+expose a narrower command.
+
 ## How discovery works
 
 Every Milo CLI can run as an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server, exposing eligible registered commands as tools that AI agents can discover and invoke. Milo serves the final **MCP 2026-07-28** specification over stdio and dependency-free ASGI HTTP, plus the legacy **MCP 2025-11-25** revision over stdio. The official MCP conformance suite runs against Milo for the 2026-07-28 requirement set; see the conformance matrix in the repository for what is covered.
