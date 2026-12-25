@@ -3,7 +3,7 @@
 PYTHON_VERSION ?= 3.14t
 VENV_DIR ?= .venv
 
-.PHONY: all help setup install test test-cov showcase-test mcp-conformance chirp-canary pounce-canary furatena-canary lint format format-check ty bench docs-test check-templates check-dependency-imports check-internal-imports preflight graphify-baseline ci clean build release-status gh-release changelog changelog-draft
+.PHONY: all help setup install verify-personas test test-cov showcase-test mcp-conformance chirp-canary pounce-canary furatena-canary lint format format-check ty bench docs-test check-templates check-dependency-imports check-internal-imports preflight graphify-baseline ci clean build release-status gh-release changelog changelog-draft
 
 all: help
 
@@ -15,6 +15,7 @@ help:
 	@echo "  make setup     - uv venv with $(PYTHON_VERSION)"
 	@echo "  make install   - uv sync --group dev"
 	@echo "  make test      - pytest (tests/ only)"
+	@echo "  make verify-personas - persona checks: cliuser, author, security, downstream (CHIRP=..., FURATENA=..., POUNCE=..., ELBYSODIC=... adds downstream checks)"
 	@echo "  make test-cov  - pytest + coverage (fail under 80%)"
 	@echo "  make showcase-test - Waypoint tests + Milo verifier"
 	@echo "  make mcp-conformance - official MCP 2026-07-28 conformance suite (needs npx)"
@@ -45,6 +46,12 @@ install:
 
 test:
 	PYTHON_GIL=0 uv run pytest tests/ -q --tb=short --timeout=120
+
+verify-personas:
+	PYTHON_GIL=0 uv run --no-sync python scripts/verify/persona_checks.py cliuser
+	PYTHON_GIL=0 uv run --no-sync python scripts/verify/persona_checks.py author
+	PYTHON_GIL=0 uv run --no-sync python scripts/verify/persona_checks.py security
+	PYTHON_GIL=0 uv run --no-sync python scripts/verify/persona_checks.py downstream $(if $(CHIRP),--chirp $(CHIRP),) $(if $(FURATENA),--furatena $(FURATENA),) $(if $(POUNCE),--pounce $(POUNCE),) $(if $(ELBYSODIC),--elbysodic $(ELBYSODIC),)
 
 test-cov:
 	PYTHON_GIL=0 uv run pytest tests/ -q --tb=short --timeout=120 \
