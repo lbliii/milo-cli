@@ -158,6 +158,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for repository setup, proof, changelog,
 and pull-request expectations. Report vulnerabilities through
 [SECURITY.md](SECURITY.md), not a public issue.
 
+## Preview the documentation theme
+
+Run `./studio.sh` with uv to build a temporary Pages site and open Plume
+Studio. Pass a staged Pages directory to reuse an export. Click an element
+to trace its styles, then use **Compare live** to try edits across the home
+page and reader at phone or desktop widths. Review can patch local
+presentation CSS. Generated theme files stay preview-only.
+Stop with Ctrl-C.
+
 ## License
 
 MIT License.
