@@ -1,0 +1,9 @@
+{
+  "spec": "orrery-project/0.1",
+  "prefix": "milo-cli",
+  "stars": [
+    {
+      "path": ".orrery/stars/clis.json"
+    }
+  ]
+}

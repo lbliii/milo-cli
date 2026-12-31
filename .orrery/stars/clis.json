@@ -1,0 +1,18 @@
+{
+  "spec": "orrery-listing/0.2",
+  "kind": "skill",
+  "name": "milo-cli/clis",
+  "summary": "Build a typed Python CLI that projects the same command to a terminal, an MCP tool, and llms.txt.",
+  "use_when": [
+    "Scaffold or author a milo-cli command",
+    "Expose a Python CLI as an MCP tool",
+    "Verify CLI, schema, and MCP transports together",
+    "Keep CLI flags and MCP input schemas in sync"
+  ],
+  "skill": {
+    "path": ".orrery/skills/clis/SKILL.md",
+    "files": [
+      ".orrery/skills/clis/reference.md"
+    ]
+  }
+}
