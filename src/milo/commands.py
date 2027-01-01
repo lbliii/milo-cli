@@ -231,12 +231,15 @@ class CLI:
         self._after_command: list[Callable] = []
         self._command_version: int = 0
         """Incremented when commands are added or removed; used by MCP cache."""
+        self._ctx_param_cache: dict[Any, frozenset[str]] = {}
+        """Handler identity to Context parameter names for call/MCP dispatch."""
         self._run_called: bool = False
         """Set to True after run() is called; used for dev warnings."""
 
     def _bump_command_version(self) -> None:
         """Mark command discovery caches stale."""
         self._command_version += 1
+        self._ctx_param_cache.clear()
 
     def global_option(
         self,
@@ -1466,17 +1469,36 @@ class CLI:
             suggestion=f"Check that {exc.import_path!r} is installed and importable.",
         )
 
+    def _context_param_names(self, handler: Callable[..., Any]) -> frozenset[str]:
+        """Return Context injection parameter names, caching hashable handlers."""
+        cache = self._ctx_param_cache
+        try:
+            cached = cache.get(handler)
+        except TypeError:
+            cached = None
+            hashable = False
+        else:
+            hashable = True
+        if cached is not None:
+            return cached
+
+        sig = inspect.signature(handler)
+        names = frozenset(
+            name
+            for name, param in sig.parameters.items()
+            if name == "ctx" or _is_context_param(param)
+        )
+        if hashable:
+            cache[handler] = names
+        return names
+
     def _validate_command_kwargs(
         self, command: CommandDef, kwargs: dict[str, Any]
     ) -> dict[str, Any]:
         """Validate user arguments and preserve injected Context parameters."""
-        sig = inspect.signature(command.handler)
-        context_kwargs = {
-            k: v
-            for k, v in kwargs.items()
-            if k in sig.parameters and (k == "ctx" or _is_context_param(sig.parameters[k]))
-        }
-        user_kwargs = {k: v for k, v in kwargs.items() if k not in context_kwargs}
+        ctx_params = self._context_param_names(command.handler)
+        context_kwargs = {k: v for k, v in kwargs.items() if k in ctx_params}
+        user_kwargs = {k: v for k, v in kwargs.items() if k not in ctx_params}
 
         from milo.schema import validate_arguments
 
@@ -1491,11 +1513,10 @@ class CLI:
         ctx: Context,
     ) -> dict[str, Any]:
         """Build handler kwargs for programmatic/MCP calls, injecting context."""
-        sig = inspect.signature(command.handler)
+        ctx_params = self._context_param_names(command.handler)
         call_kwargs = dict(kwargs)
-        for param_name, param in sig.parameters.items():
-            if param_name == "ctx" or _is_context_param(param):
-                call_kwargs[param_name] = ctx
+        for param_name in ctx_params:
+            call_kwargs[param_name] = ctx
         return call_kwargs
 
     def _new_call_context(self) -> Context:
