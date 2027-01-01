@@ -147,6 +147,46 @@ class TestEnableVtProcessing:
             _compat._IS_WINDOWS = old_win
             _compat._vt_enabled = old_vt
 
+    def test_concurrent_enable_runs_once(self):
+        """Concurrent first calls must apply Windows VT processing once."""
+        from milo import _compat
+
+        n_threads = 24
+        old_win = _compat._IS_WINDOWS
+        old_vt = _compat._vt_enabled
+        real_apply = _compat._apply_vt_processing
+        _compat._IS_WINDOWS = True
+        _compat._vt_enabled = False
+        barrier = threading.Barrier(n_threads)
+        calls = 0
+        calls_lock = threading.Lock()
+
+        def counting_apply() -> None:
+            nonlocal calls
+            with calls_lock:
+                calls += 1
+            _compat._vt_enabled = True
+
+        def worker() -> None:
+            barrier.wait()
+            enable_vt_processing()
+
+        _compat._apply_vt_processing = counting_apply
+        try:
+            threads = [threading.Thread(target=worker) for _ in range(n_threads)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            enabled_after = _compat._vt_enabled
+        finally:
+            _compat._apply_vt_processing = real_apply
+            _compat._IS_WINDOWS = old_win
+            _compat._vt_enabled = old_vt
+
+        assert calls == 1
+        assert enabled_after is True
+
 
 class TestPollResize:
     def test_detects_size_change(self):

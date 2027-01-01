@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import threading
 from pathlib import Path
 
 
@@ -185,6 +186,69 @@ class TestGetEnv:
         assert lines[3].startswith("├─ contract ")
         assert lines[4] == "╰──────────────────────╯"
         assert lines[5] == "██████░░"
+
+    def test_default_env_is_cached_singleton(self):
+        """Repeated default get_env() calls share one Environment."""
+        import milo.templates as templates
+        from milo.templates import get_env
+
+        templates._default_env = None
+        first = get_env()
+        second = get_env()
+        assert first is second
+        assert first is templates._default_env
+
+    def test_custom_env_does_not_replace_default_singleton(self):
+        """Non-default get_env() builds a fresh Environment and leaves the cache alone."""
+        import milo.templates as templates
+        from milo.templates import get_env
+
+        templates._default_env = None
+        default = get_env()
+        custom = get_env(enable_capture=True)
+        assert custom is not default
+        assert get_env() is default
+        assert templates._default_env is default
+
+    def test_default_env_cold_start_is_thread_safe(self):
+        """Concurrent default get_env() calls must publish one shared Environment."""
+        import kida
+
+        import milo.templates as templates
+        from milo.templates import get_env
+
+        n_threads = 24
+        templates._default_env = None
+        barrier = threading.Barrier(n_threads)
+        results: list[object | None] = [None] * n_threads
+        builds = 0
+        builds_lock = threading.Lock()
+        real_environment = kida.Environment
+
+        class CountingEnvironment(real_environment):
+            def __init__(self, *args, **kwargs):
+                nonlocal builds
+                with builds_lock:
+                    builds += 1
+                super().__init__(*args, **kwargs)
+
+        def worker(index: int) -> None:
+            barrier.wait()
+            results[index] = get_env()
+
+        kida.Environment = CountingEnvironment
+        try:
+            threads = [threading.Thread(target=worker, args=(i,)) for i in range(n_threads)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        finally:
+            kida.Environment = real_environment
+
+        assert builds == 1
+        assert all(result is results[0] for result in results)
+        assert results[0] is templates._default_env
 
 
 class TestComponentTemplatesIncluded:

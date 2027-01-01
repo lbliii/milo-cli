@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 _TEMPLATE_DIR = Path(__file__).parent
 _default_env: Any = None
+_default_env_lock = Lock()
 
 
 def get_env(
@@ -38,9 +40,23 @@ def get_env(
 
     # Return cached singleton when called with default args
     is_default = theme is None and not enable_capture and not kwargs
-    if is_default and _default_env is not None:
-        return _default_env
+    if is_default:
+        if _default_env is not None:
+            return _default_env
+        with _default_env_lock:
+            if _default_env is not None:
+                return _default_env
+            _default_env = _build_env(theme=theme, enable_capture=enable_capture, **kwargs)
+            return _default_env
+    return _build_env(theme=theme, enable_capture=enable_capture, **kwargs)
 
+
+def _build_env(
+    *,
+    theme: dict | None = None,
+    enable_capture: bool = False,
+    **kwargs: Any,
+) -> Any:
     from kida import Environment, FileSystemLoader
 
     loaders = []
@@ -112,9 +128,5 @@ def get_env(
         env._filters["open_rule"] = open_rule
         env._filters["open_rule_divider"] = open_rule_divider
         env._filters["open_rule_end"] = open_rule_end
-
-    # Cache as default singleton when called with default args
-    if is_default:
-        _default_env = env
 
     return env

@@ -27,6 +27,7 @@ _IS_WINDOWS = sys.platform == "win32"
 # ---------------------------------------------------------------------------
 
 _vt_enabled = False
+_vt_lock = threading.Lock()
 
 
 def enable_vt_processing() -> None:
@@ -39,6 +40,15 @@ def enable_vt_processing() -> None:
     global _vt_enabled
     if not _IS_WINDOWS or _vt_enabled:
         return
+    with _vt_lock:
+        if _vt_enabled:
+            return
+        _apply_vt_processing()
+
+
+def _apply_vt_processing() -> None:
+    """Best-effort Windows VT enablement. Caller holds ``_vt_lock``."""
+    global _vt_enabled
     try:
         import ctypes
         import ctypes.wintypes
