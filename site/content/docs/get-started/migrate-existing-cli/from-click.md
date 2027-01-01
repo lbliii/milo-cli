@@ -44,7 +44,7 @@ from typing import Annotated
 
 from milo import CLI, Description, MinLen
 
-cli = CLI(name="deployer", description="Deploy services")
+cli = CLI("deployer", description="Deploy services")
 
 
 @cli.command("deploy", description="Deploy a service")

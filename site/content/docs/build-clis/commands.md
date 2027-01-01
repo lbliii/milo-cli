@@ -18,10 +18,10 @@ Milo's `CLI` class turns decorated Python functions into CLI commands, MCP tools
 ```python milo-docs:compile
 from milo import CLI
 
-cli = CLI(name="myapp", description="My tool", version="1.0.0")
+cli = CLI("myapp", description="My tool", version="1.0.0")
 ```
 
-The `CLI` is the entry point for your application. It manages commands, groups, global options, and dispatches to handlers.
+The `CLI` is the entry point for your application. `name` may be positional or keyword (`CLI(name="myapp")`); every other constructor parameter is keyword-only. It manages commands, groups, global options, and dispatches to handlers.
 
 ## Registering commands
 

@@ -38,7 +38,7 @@ The generated `app.py` contains one typed command:
 ```python
 from milo import CLI
 
-cli = CLI(name="my_cli", description="What it does", version="0.1")
+cli = CLI("my_cli", description="What it does", version="0.1")
 
 
 @cli.command("greet", description="Return a greeting")

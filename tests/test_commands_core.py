@@ -35,6 +35,34 @@ def _make_cli() -> CLI:
 
 
 # ---------------------------------------------------------------------------
+# CLI construction
+# ---------------------------------------------------------------------------
+
+
+class TestCLIConstruction:
+    def test_positional_name(self) -> None:
+        cli = CLI("demo")
+        assert cli.name == "demo"
+
+    def test_keyword_name(self) -> None:
+        cli = CLI(name="demo")
+        assert cli.name == "demo"
+
+    def test_positional_and_keyword_name_raises(self) -> None:
+        with pytest.raises(TypeError, match="name"):
+            CLI("demo", name="other")
+
+    def test_other_parameters_remain_keyword_only(self) -> None:
+        with pytest.raises(TypeError):
+            CLI("demo", "A demo app")  # type: ignore[misc]
+
+    def test_empty_name_defaults_to_app(self) -> None:
+        assert CLI().name == "app"
+        assert CLI("").name == "app"
+        assert CLI(name="").name == "app"
+
+
+# ---------------------------------------------------------------------------
 # Command registration
 # ---------------------------------------------------------------------------
 
