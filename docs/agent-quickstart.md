@@ -29,7 +29,7 @@ refuses to overwrite; pick another name or delete the old one.
 # my_cli/app.py
 from milo import CLI
 
-cli = CLI(name="my_cli", description="What it does", version="0.1")
+cli = CLI("my_cli", description="What it does", version="0.1")
 
 
 @cli.command("greet", description="Say hello")

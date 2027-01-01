@@ -38,7 +38,7 @@ Author a command:
 ```python
 from milo import CLI
 
-cli = CLI(name="greet", description="Say hello", version="1.0")
+cli = CLI("greet", description="Say hello", version="1.0")
 
 @cli.command("greet", description="Return a greeting")
 def greet(name: str, loud: bool = False) -> str:

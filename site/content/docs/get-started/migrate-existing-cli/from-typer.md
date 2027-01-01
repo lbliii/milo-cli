@@ -77,7 +77,7 @@ greeting so both the terminal and a tool caller can use it.
 ```python milo-docs:compile
 from milo import CLI
 
-cli = CLI(name="greeter", description="Greeting commands")
+cli = CLI("greeter", description="Greeting commands")
 
 
 @cli.command("greet", description="Return a greeting")

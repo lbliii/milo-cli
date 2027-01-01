@@ -61,8 +61,8 @@ Each command also accepts `--format {plain,json,table}` (default `plain`).
 
 ```python
 CLI(
-    *,
     name: str = "",
+    *,
     description: str = "",
     version: str = "",
     version_flags: tuple[str, ...] | list[str] = ("--version",),
@@ -70,7 +70,7 @@ CLI(
 )
 ```
 
-Empty `name` becomes `"app"`.
+`name` may be positional or keyword: `CLI("demo")` and `CLI(name="demo")`. Other parameters stay keyword-only. Empty `name` becomes `"app"`.
 
 ### Registration
 

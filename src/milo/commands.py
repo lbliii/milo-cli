@@ -177,7 +177,7 @@ class CLI:
 
     Usage::
 
-        cli = CLI(name="myapp", description="My tool", version="1.0.0")
+        cli = CLI("myapp", description="My tool", version="1.0.0")
 
         @cli.command("greet", description="Say hello")
         def greet(name: str, loud: bool = False) -> str:
@@ -202,13 +202,18 @@ class CLI:
 
     def __init__(
         self,
-        *,
         name: str = "",
+        *,
         description: str = "",
         version: str = "",
         version_flags: tuple[str, ...] | list[str] = ("--version",),
         version_report: Callable[[], str] | None = None,
     ) -> None:
+        """Create a CLI. ``name`` may be positional or keyword; other parameters are keyword-only.
+
+        ``CLI("myapp")`` and ``CLI(name="myapp")`` are equivalent. Passing ``name``
+        both ways raises ``TypeError``. An empty name becomes ``"app"``.
+        """
         self.name = name or "app"
         self.description = description
         self.version = version
