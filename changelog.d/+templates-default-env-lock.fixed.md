@@ -1,0 +1,1 @@
+Default `get_env()` now publishes one shared Kida environment when many threads call it at the same time on free-threaded Python. Windows VT processing is likewise initialized once under concurrent first calls.
